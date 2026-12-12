@@ -1,0 +1,476 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ==========================================
+// 1. AUTH & MULTI-TENANT USERS
+// ==========================================
+
+enum UserRole {
+  SHOP_OWNER
+  SHOP_STAFF
+  DISTRIBUTOR
+  ADMIN
+  BRAND_ANALYST
+}
+
+model User {
+  id           String    @id @default(cuid())
+  phone        String    @unique
+  email        String?   @unique
+  passwordHash String
+  fullName     String
+  role         UserRole
+  tenantId     String?
+  supplierId   String?
+  isActive     Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  tenant       Tenant?   @relation(fields: [tenantId], references: [id])
+  supplier     Supplier? @relation(fields: [supplierId], references: [id])
+
+  @@index([tenantId])
+  @@index([supplierId])
+}
+
+// ==========================================
+// 2. SHOPS & WAREHOUSES (TENANTS) + LIGHTWEIGHT KYC
+// ==========================================
+
+enum ShopKycTier {
+  BASIC_UNVERIFIED
+  SHOP_VERIFIED
+  GST_VERIFIED
+}
+
+enum ShopKycDocType {
+  GUMASTA_SHOP_ACT
+  FSSAI_BASIC
+  UDYAM_MSME
+  UTILITY_BILL
+  RENT_AGREEMENT
+  GST_CERTIFICATE
+}
+
+enum TaxProfile {
+  UNREGISTERED // Turnover < ₹40L -> Simple Cash Memo
+  COMPOSITION  // ₹40L–₹1.5Cr -> Bill of Supply
+  REGULAR_GST  // Full GST Tax Invoice with HSN
+}
+
+model Tenant {
+  id                    String          @id @default(cuid())
+  shopName              String
+  ownerName             String
+  phone                 String
+  addressLine           String
+  pincode               String
+  city                  String
+  state                 String          @default("Gujarat")
+  lat                   Decimal?        @db.Decimal(9, 6)
+  lng                   Decimal?        @db.Decimal(9, 6)
+
+  // Lightweight Shop Verification (No GST required)
+  kycTier               ShopKycTier     @default(BASIC_UNVERIFIED)
+  kycDocType            ShopKycDocType?
+  kycDocUrl             String?
+  shopfrontPhotoUrl     String?
+  firstDeliveryVerified Boolean         @default(false)
+
+  // Tax & Auto-Order Guardrails
+  taxProfile            TaxProfile      @default(UNREGISTERED)
+  gstin                 String?
+  budgetCapInr          Decimal         @default(25000) @db.Decimal(12, 2)
+  autoOrderRule         String          @default("LOWEST_LANDED_PRICE")
+  warehouseMode         Boolean         @default(false)
+
+  // DPDP Act Explicit Consent for Anonymized FMCG Telemetry
+  dataOptIn             Boolean         @default(false)
+  dataOptInAt           DateTime?
+
+  createdAt             DateTime        @default(now())
+  updatedAt             DateTime        @updatedAt
+
+  users                 User[]
+  storageZones          StorageZone[]
+  inventoryLedger       InventoryLedger[]
+  purchaseOrders        PurchaseOrder[]
+  saleInvoices          SaleInvoice[]
+  customers             CustomerAccount[]
+  accountingEntries     AccountingEntry[]
+  skuConfigs            ShopSkuConfig[]
+
+  @@index([pincode])
+  @@index([dataOptIn, pincode])
+}
+
+// ==========================================
+// 3. PHYSICAL SPACE & COLD-STORAGE ZONES
+// ==========================================
+
+enum StorageZoneType {
+  AMBIENT_RACK
+  COLD_COOLER
+  FREEZER
+  GODOWN_FLOOR
+}
+
+model StorageZone {
+  id             String          @id @default(cuid())
+  tenantId       String
+  name           String          // e.g., "Biscuit Rack A", "Amul Visi-Cooler 1"
+  zoneType       StorageZoneType
+  maxVolumeCc    Int             // Cubic centimeters capacity
+  maxWeightGrams Int             // Maximum structural load in grams
+  tempMinC       Int?
+  tempMaxC       Int?
+  createdAt      DateTime        @default(now())
+
+  tenant         Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  ledgerRows     InventoryLedger[]
+
+  @@index([tenantId])
+}
+
+// ==========================================
+// 4. 4-LEVEL GLOBAL FOOD & DAIRY CATALOG
+// ==========================================
+
+model Category {
+  id             String           @id @default(cuid())
+  parentId       String?
+  name           String           // Food -> Biscuits -> Cream Biscuits
+  slug           String           @unique
+  isFoodCategory Boolean          @default(true)
+  isPerishable   Boolean          @default(false)
+
+  parent         Category?        @relation("CategoryTree", fields: [parentId], references: [id])
+  children       Category[]       @relation("CategoryTree")
+  variants       ProductVariant[]
+
+  @@index([parentId])
+}
+
+model ProductVariant {
+  id                String              @id @default(cuid())
+  categoryId        String
+  brand             String              // e.g., "Cadbury Oreo", "Amul"
+  productName       String              // e.g., "Oreo Original", "Amul Taaza Milk"
+  packLabel         String              // e.g., "₹10 Pack (43.75g)", "500ml Pouch"
+  eanBarcode        String              @unique
+  mrpInr            Decimal             @db.Decimal(10, 2)
+  packWeightGrams   Int
+  unitVolumeCc      Int                 // Physical volume of 1 selling unit
+  unitsPerCase      Int                 @default(1)
+  hsnCode           String
+  gstRatePercent    Decimal             @db.Decimal(5, 2) // 0, 5, 12, 18, 40
+  shelfLifeDays     Int                 // e.g., 2 for milk, 180 for biscuits
+  requiresColdChain Boolean             @default(false)
+  createdAt         DateTime            @default(now())
+
+  category          Category            @relation(fields: [categoryId], references: [id])
+  inventoryLedger   InventoryLedger[]
+  supplierCatalog   SupplierCatalog[]
+  poItems           PurchaseOrderItem[]
+  saleItems         SaleInvoiceItem[]
+  shopConfigs       ShopSkuConfig[]
+
+  @@index([categoryId])
+  @@index([brand])
+}
+
+model ShopSkuConfig {
+  id            String         @id @default(cuid())
+  tenantId      String
+  variantId     String
+  maxStockUnits Int?
+  updatedAt     DateTime       @updatedAt
+
+  tenant        Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  variant       ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, variantId])
+  @@index([tenantId])
+}
+
+// ==========================================
+// 5. APPEND-ONLY INVENTORY LEDGER (NEVER MUTATE)
+// ==========================================
+
+enum StockMovementType {
+  INWARD_GRN
+  POS_SALE
+  WEEKLY_COUNT_ADJUSTMENT
+  DAMAGE_EXPIRY
+  RETURN_TO_SUPPLIER
+}
+
+model InventoryLedger {
+  id            String            @id @default(cuid())
+  tenantId      String
+  storageZoneId String
+  variantId     String
+  movementType  StockMovementType
+  qtyDeltaUnits Int               // Positive for inward, negative for outward/sale
+  batchNumber   String
+  expiryDate    DateTime?
+  unitCostInr   Decimal           @db.Decimal(10, 2)
+  referenceId   String?           // PO ID or SaleInvoice ID
+  notes         String?
+  createdAt     DateTime          @default(now())
+
+  tenant        Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  storageZone   StorageZone       @relation(fields: [storageZoneId], references: [id])
+  variant       ProductVariant    @relation(fields: [variantId], references: [id])
+
+  @@index([tenantId, variantId])
+  @@index([tenantId, storageZoneId])
+  @@index([tenantId, expiryDate])
+  @@index([createdAt])
+}
+
+// ==========================================
+// 6. OLA-STYLE VERIFIED DISTRIBUTORS & SUPPLIERS
+// ==========================================
+
+enum SupplierType {
+  VERIFIED_DISTRIBUTOR
+  BRAND_DIRECT
+  POOLED_HUB
+}
+
+enum KycStatus {
+  PENDING
+  UNDER_REVIEW
+  VERIFIED
+  SUSPENDED
+}
+
+enum SupplierDocType {
+  OWNER_PAN
+  OWNER_AADHAAR
+  GSTIN_CERT
+  FSSAI_LICENSE
+  GODOWN_GEO_PHOTO
+  CANCELLED_CHEQUE
+}
+
+model Supplier {
+  id              String            @id @default(cuid())
+  supplierType    SupplierType      @default(VERIFIED_DISTRIBUTOR)
+  businessName    String
+  ownerName       String
+  phone           String            @unique
+  gstin           String            @unique
+  fssaiNo         String?
+  fssaiExpiry     DateTime?
+  godownAddress   String
+  godownLat       Decimal?          @db.Decimal(9, 6)
+  godownLng       Decimal?          @db.Decimal(9, 6)
+  servicePincodes String[]
+  kycStatus       KycStatus         @default(PENDING)
+  onTimeRate      Decimal           @default(100) @db.Decimal(5, 2)
+  fillRate        Decimal           @default(100) @db.Decimal(5, 2)
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  users           User[]
+  kycDocs         SupplierKycDoc[]
+  catalog         SupplierCatalog[]
+  purchaseOrders  PurchaseOrder[]
+
+  @@index([kycStatus])
+}
+
+model SupplierKycDoc {
+  id              String          @id @default(cuid())
+  supplierId      String
+  docType         SupplierDocType
+  fileUrl         String
+  status          KycStatus       @default(PENDING)
+  verifiedBy      String?
+  verifiedAt      DateTime?
+  rejectionReason String?
+  createdAt       DateTime        @default(now())
+
+  supplier        Supplier        @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+
+  @@index([supplierId])
+}
+
+model SupplierCatalog {
+  id                String         @id @default(cuid())
+  supplierId        String
+  variantId         String
+  wholesalePriceInr Decimal        @db.Decimal(10, 2)
+  moqUnits          Int            @default(1)
+  availableQty      Int            @default(0)
+  etaHours          Int            @default(24)
+  isActive          Boolean        @default(true)
+  updatedAt         DateTime       @updatedAt
+
+  supplier          Supplier       @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  variant           ProductVariant @relation(fields: [variantId], references: [id])
+
+  @@unique([supplierId, variantId])
+  @@index([variantId, isActive])
+}
+
+// ==========================================
+// 7. LIVE SHOP-TO-DISTRIBUTOR PURCHASE ORDERS
+// ==========================================
+
+enum PoSource {
+  MANUAL
+  AUTO_ML_DRAFT
+  AUTO_ML_APPROVED
+}
+
+enum PoStatus {
+  DRAFT_AUTO
+  PLACED
+  ACCEPTED
+  PACKED
+  OUT_FOR_DELIVERY
+  DELIVERED_GRN
+  CANCELLED
+}
+
+model PurchaseOrder {
+  id                   String              @id @default(cuid())
+  poNumber             String              @unique
+  tenantId             String
+  supplierId           String
+  source               PoSource            @default(MANUAL)
+  status               PoStatus            @default(PLACED)
+  subtotalInr          Decimal             @db.Decimal(12, 2)
+  gstTotalInr          Decimal             @db.Decimal(12, 2)
+  totalAmountInr       Decimal             @db.Decimal(12, 2)
+  deliveryConfirmedShop Boolean            @default(false)
+  placedAt             DateTime            @default(now())
+  deliveredAt          DateTime?
+  updatedAt            DateTime            @updatedAt
+
+  tenant               Tenant              @relation(fields: [tenantId], references: [id])
+  supplier             Supplier            @relation(fields: [supplierId], references: [id])
+  items                PurchaseOrderItem[]
+
+  @@index([tenantId, status])
+  @@index([supplierId, status])
+}
+
+model PurchaseOrderItem {
+  id             String         @id @default(cuid())
+  poId           String
+  variantId      String
+  targetZoneId   String?
+  qtyUnits       Int
+  unitPriceInr   Decimal        @db.Decimal(10, 2)
+  gstRatePercent Decimal        @db.Decimal(5, 2)
+  lineTotalInr   Decimal        @db.Decimal(12, 2)
+
+  purchaseOrder  PurchaseOrder  @relation(fields: [poId], references: [id], onDelete: Cascade)
+  variant        ProductVariant @relation(fields: [variantId], references: [id])
+
+  @@index([poId])
+}
+
+// ==========================================
+// 8. POS BILLING, UDHAAR & DOUBLE-ENTRY ACCOUNTING
+// ==========================================
+
+enum InvoiceType {
+  CASH_MEMO
+  BILL_OF_SUPPLY
+  GST_TAX_INVOICE
+}
+
+enum PaymentMode {
+  CASH
+  UPI
+  CARD
+  UDHAAR
+  SPLIT
+}
+
+model CustomerAccount {
+  id           String        @id @default(cuid())
+  tenantId     String
+  customerName String
+  phone        String
+  creditLimit  Decimal       @default(5000) @db.Decimal(12, 2)
+  createdAt    DateTime      @default(now())
+
+  tenant       Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  invoices     SaleInvoice[]
+
+  @@unique([tenantId, phone])
+}
+
+model SaleInvoice {
+  id             String            @id @default(cuid())
+  tenantId       String
+  customerId     String?
+  invoiceNumber  String
+  invoiceType    InvoiceType
+  paymentMode    PaymentMode
+  subtotalInr    Decimal           @db.Decimal(12, 2)
+  gstAmountInr   Decimal           @db.Decimal(12, 2)
+  totalAmountInr Decimal           @db.Decimal(12, 2)
+  createdAt      DateTime          @default(now())
+
+  tenant         Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  customer       CustomerAccount?  @relation(fields: [customerId], references: [id])
+  items          SaleInvoiceItem[]
+
+  @@unique([tenantId, invoiceNumber])
+  @@index([tenantId, createdAt])
+}
+
+model SaleInvoiceItem {
+  id             String         @id @default(cuid())
+  saleInvoiceId  String
+  variantId      String
+  qtyUnits       Int
+  unitPriceInr   Decimal        @db.Decimal(10, 2)
+  gstRatePercent Decimal        @db.Decimal(5, 2)
+  lineTotalInr   Decimal        @db.Decimal(12, 2)
+
+  saleInvoice    SaleInvoice    @relation(fields: [saleInvoiceId], references: [id], onDelete: Cascade)
+  variant        ProductVariant @relation(fields: [variantId], references: [id])
+
+  @@index([saleInvoiceId])
+}
+
+enum AccountType {
+  ASSET
+  LIABILITY
+  EQUITY
+  REVENUE
+  EXPENSE
+}
+
+model AccountingEntry {
+  id            String      @id @default(cuid())
+  tenantId      String
+  transactionId String      // Groups balanced debit + credit lines
+  entryDate     DateTime    @default(now())
+  accountCode   String      // e.g., "1001_CASH", "1200_UDHAAR", "4001_SALES", "2100_AP"
+  accountType   AccountType
+  debitInr      Decimal     @default(0) @db.Decimal(12, 2)
+  creditInr     Decimal     @default(0) @db.Decimal(12, 2)
+  referenceType String      // "SALE", "GRN", "EXPENSE", "UDHAAR_SETTLEMENT"
+  referenceId   String
+  narration     String?
+
+  tenant        Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, entryDate])
+  @@index([transactionId])
+}

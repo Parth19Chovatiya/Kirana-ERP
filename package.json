@@ -1,0 +1,22 @@
+{
+  "name": "kirana-erp",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@9.15.0",
+  "scripts": {
+    "dev": "pnpm -r --parallel dev",
+    "dev:api": "pnpm --filter @kirana-erp/api dev",
+    "dev:web": "pnpm --filter @kirana-erp/web dev",
+    "build": "pnpm --filter @kirana-erp/shared build && pnpm --filter @kirana-erp/database build && pnpm --filter @kirana-erp/api build && pnpm --filter @kirana-erp/web build",
+    "typecheck": "pnpm -r typecheck",
+    "db:validate": "pnpm --filter @kirana-erp/database db:validate",
+    "db:migrate": "pnpm --filter @kirana-erp/database db:migrate",
+    "db:generate": "pnpm --filter @kirana-erp/database db:generate",
+    "db:seed": "pnpm --filter @kirana-erp/database db:seed",
+    "db:pg:local": "node scripts/start-local-postgres.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": ">=9.0.0"
+  }
+}

@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.next/
+.turbo/
+coverage/
+.env
+.env.*
+!.env.example
+uploads/
+.pgdata/
+*.db
+*.sqlite*
+*.log
+*.tsbuildinfo
+next-env.d.ts
+docs/demos/*.mp4
