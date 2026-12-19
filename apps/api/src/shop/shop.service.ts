@@ -260,16 +260,36 @@ export class ShopService {
     return createdLedgerRows;
   }
 
-  private getIstStartOfTodayUtc(): Date {
-    const istOffsetMs = 330 * 60 * 1000;
-    const istNow = new Date(Date.now() + istOffsetMs);
-    const istMidnightUtcMs =
-      Date.UTC(
-        istNow.getUTCFullYear(),
-        istNow.getUTCMonth(),
-        istNow.getUTCDate(),
-      ) - istOffsetMs;
-    return new Date(istMidnightUtcMs);
+  private getIstDayRangeUtc(now: Date = new Date()): {
+    startUtc: Date;
+    endUtc: Date;
+  } {
+    const istDateStr = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Kolkata',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(now);
+    return {
+      startUtc: new Date(`${istDateStr}T00:00:00.000+05:30`),
+      endUtc: new Date(`${istDateStr}T23:59:59.999+05:30`),
+    };
+  }
+
+  private getIstHour(date: Date): number {
+    const hourStr = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Asia/Kolkata',
+      hour: '2-digit',
+      hour12: false,
+    }).format(date);
+    return Number(hourStr) % 24;
+  }
+
+  private formatIstHourLabel(hour: number): string {
+    const normalized = ((hour % 24) + 24) % 24;
+    const hour12 = normalized === 0 ? 12 : normalized > 12 ? normalized - 12 : normalized;
+    const suffix = normalized >= 12 ? 'PM' : 'AM';
+    return `${hour12} ${suffix}`;
   }
 
   async getProfile(rawTenantId: string | null) {
@@ -281,11 +301,13 @@ export class ShopService {
       throw new NotFoundException('Shop tenant not found');
     }
 
-    const todayStartUtc = this.getIstStartOfTodayUtc();
+    const { startUtc: todayStartUtc, endUtc: todayEndUtc } =
+      this.getIstDayRangeUtc();
 
     const [
       zones,
       todaysInvoices,
+      todaysSaleDebits,
       udhaarInvoices,
       batches,
       skuConfigs,
@@ -293,8 +315,21 @@ export class ShopService {
     ] = await Promise.all([
       this.computeZonesWithCapacity(this.prisma, tenantId),
       this.prisma.saleInvoice.findMany({
-        where: { tenantId, createdAt: { gte: todayStartUtc } },
-        select: { totalAmountInr: true },
+        where: {
+          tenantId,
+          createdAt: { gte: todayStartUtc, lte: todayEndUtc },
+        },
+        select: { totalAmountInr: true, createdAt: true },
+        orderBy: { createdAt: 'asc' },
+      }),
+      this.prisma.accountingEntry.findMany({
+        where: {
+          tenantId,
+          referenceType: 'SALE',
+          entryDate: { gte: todayStartUtc, lte: todayEndUtc },
+          debitInr: { gt: 0 },
+        },
+        select: { accountCode: true, debitInr: true },
       }),
       this.prisma.saleInvoice.findMany({
         where: { tenantId, paymentMode: PaymentMode.UDHAAR },
@@ -316,6 +351,46 @@ export class ShopService {
       (sum, inv) => sum + inrToPaise(inv.totalAmountInr.toString()),
       0,
     );
+
+    let cashSalesPaise = 0;
+    let upiSalesPaise = 0;
+    let cardSalesPaise = 0;
+    let udhaarSalesPaise = 0;
+
+    for (const entry of todaysSaleDebits) {
+      const amountPaise = inrToPaise(entry.debitInr.toString());
+      if (entry.accountCode === '1001_CASH') {
+        cashSalesPaise += amountPaise;
+      } else if (entry.accountCode === '1002_BANK_UPI') {
+        upiSalesPaise += amountPaise;
+      } else if (entry.accountCode === '1003_BANK_CARD') {
+        cardSalesPaise += amountPaise;
+      } else if (entry.accountCode === '1200_UDHAAR') {
+        udhaarSalesPaise += amountPaise;
+      }
+    }
+
+    const hourlyMap = new Map<
+      number,
+      { totalPaise: number; billsCount: number }
+    >();
+    for (const inv of todaysInvoices) {
+      const hour = this.getIstHour(inv.createdAt);
+      const current = hourlyMap.get(hour) ?? { totalPaise: 0, billsCount: 0 };
+      current.totalPaise += inrToPaise(inv.totalAmountInr.toString());
+      current.billsCount += 1;
+      hourlyMap.set(hour, current);
+    }
+
+    const hourlySales = Array.from(hourlyMap.entries())
+      .sort(([a], [b]) => a - b)
+      .map(([hour, stats]) => ({
+        hour,
+        hourLabel: this.formatIstHourLabel(hour),
+        totalInr: paiseToInrString(stats.totalPaise),
+        billsCount: stats.billsCount,
+      }));
+
     const pendingUdhaarPaise = udhaarInvoices.reduce(
       (sum, inv) => sum + inrToPaise(inv.totalAmountInr.toString()),
       0,
@@ -361,6 +436,11 @@ export class ShopService {
       dailySummary: {
         todaysSalesInr: paiseToInrString(todaysSalesPaise),
         todaysBillsCount: todaysInvoices.length,
+        cashSalesInr: paiseToInrString(cashSalesPaise),
+        upiSalesInr: paiseToInrString(upiSalesPaise),
+        cardSalesInr: paiseToInrString(cardSalesPaise),
+        udhaarSalesInr: paiseToInrString(udhaarSalesPaise),
+        hourlySales,
         lowStockCount,
         expiringSoonCount,
         pendingUdhaarInr: paiseToInrString(pendingUdhaarPaise),
@@ -630,15 +710,86 @@ export class ShopService {
     return { config };
   }
 
+  private getIstDateCompact(now: Date = new Date()): string {
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Kolkata',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    })
+      .format(now)
+      .replace(/-/g, '');
+  }
+
+  private async resolveOrCreateGrnZone(
+    tx: DbTx,
+    tenantId: string,
+    requiresColdChain: boolean,
+    requestedZoneId?: string | null,
+    warehouseMode?: boolean,
+  ) {
+    const cleanId = requestedZoneId?.trim() ?? '';
+    if (cleanId.length > 0) {
+      const explicitZone = await tx.storageZone.findFirst({
+        where: { id: cleanId, tenantId },
+      });
+      if (explicitZone) {
+        return explicitZone;
+      }
+      if (warehouseMode) {
+        throw new NotFoundException('Storage zone not found for this shop');
+      }
+    }
+
+    const existingZones = await tx.storageZone.findMany({
+      where: { tenantId },
+      orderBy: { createdAt: 'asc' },
+    });
+
+    if (requiresColdChain) {
+      const cold = existingZones.find(
+        (z) =>
+          z.zoneType === StorageZoneType.COLD_COOLER ||
+          z.zoneType === StorageZoneType.FREEZER,
+      );
+      if (cold) return cold;
+
+      return tx.storageZone.create({
+        data: {
+          tenantId,
+          name: 'Fridge / Cooler',
+          zoneType: StorageZoneType.COLD_COOLER,
+          maxVolumeCc: 320000,
+          maxWeightGrams: 120000,
+          tempMinC: 2,
+          tempMaxC: 6,
+        },
+      });
+    }
+
+    const ambient =
+      existingZones.find((z) => z.zoneType === StorageZoneType.AMBIENT_RACK) ??
+      existingZones.find((z) => z.zoneType === StorageZoneType.GODOWN_FLOOR) ??
+      existingZones[0];
+    if (ambient) return ambient;
+
+    return tx.storageZone.create({
+      data: {
+        tenantId,
+        name: 'Main Shop',
+        zoneType: StorageZoneType.AMBIENT_RACK,
+        maxVolumeCc: 3000000,
+        maxWeightGrams: 1000000,
+      },
+    });
+  }
+
   async createGrn(rawTenantId: string | null, dto: ManualGrnDto) {
     const tenantId = this.assertTenantId(rawTenantId);
 
     return this.prisma.$transaction(async (tx) => {
-      const [tenant, zone, variant] = await Promise.all([
+      const [tenant, variant] = await Promise.all([
         tx.tenant.findUnique({ where: { id: tenantId } }),
-        tx.storageZone.findFirst({
-          where: { id: dto.storageZoneId, tenantId },
-        }),
         tx.productVariant.findUnique({
           where: { id: dto.variantId },
         }),
@@ -647,12 +798,17 @@ export class ShopService {
       if (!tenant) {
         throw new NotFoundException('Shop tenant not found');
       }
-      if (!zone) {
-        throw new NotFoundException('Storage zone not found for this shop');
-      }
       if (!variant) {
         throw new NotFoundException('Product variant not found');
       }
+
+      const zone = await this.resolveOrCreateGrnZone(
+        tx,
+        tenantId,
+        variant.requiresColdChain,
+        dto.storageZoneId,
+        tenant.warehouseMode,
+      );
 
       await this.lockTenantZones(tx, tenantId, zone.id);
 
@@ -691,7 +847,7 @@ export class ShopService {
         } else if (!coldChainCheck.valid) {
           coldWarning = `Cold-chain item selected for ${zone.name} (ambient). Store in Fridge / Cooler instead, or confirm to add anyway.`;
         } else if (capacityResult.status === 'BLOCKED') {
-          coldWarning = `Fridge / Cooler capacity exceeded (${(capacityResult.nextVolumeCc / 1000).toFixed(1)} L / ${(zone.maxVolumeCc / 1000).toFixed(1)} L). Confirm to add anyway?`;
+          coldWarning = `Fridge / Cooler capacity exceeded (${(capacityResult.nextVolumeCc / 1000).toFixed(1)}/${(zone.maxVolumeCc / 1000).toFixed(1)} L • ${(capacityResult.nextWeightGrams / 1000).toFixed(1)}/${(zone.maxWeightGrams / 1000).toFixed(1)} kg). Confirm to add anyway?`;
         }
 
         if (coldWarning && !dto.confirmOverride) {
@@ -709,8 +865,11 @@ export class ShopService {
       }
 
       let parsedExpiry: Date | null = null;
-      if (dto.expiryDate && dto.expiryDate.trim().length > 0) {
-        parsedExpiry = new Date(dto.expiryDate);
+      const rawExp = dto.expiryDate?.trim() ?? '';
+      if (rawExp.length > 0) {
+        parsedExpiry = /^\d{4}-\d{2}-\d{2}$/.test(rawExp)
+          ? new Date(`${rawExp}T12:00:00.000+05:30`)
+          : new Date(rawExp);
         if (Number.isNaN(parsedExpiry.getTime())) {
           throw new BadRequestException('Invalid expiry date');
         }
@@ -720,7 +879,20 @@ export class ShopService {
         );
       }
 
-      const unitCostPaise = inrToPaise(dto.unitCostInr);
+      const rawBatch = dto.batchNumber?.trim() ?? '';
+      const resolvedBatch =
+        rawBatch.length > 0
+          ? rawBatch
+          : `BATCH-${this.getIstDateCompact()}-${String(Math.floor(1000 + Math.random() * 9000))}`;
+
+      const rawUnitCost = dto.unitCostInr?.trim() ?? '';
+      const unitCostPaise =
+        rawUnitCost.length > 0
+          ? inrToPaise(rawUnitCost)
+          : Math.max(
+              100,
+              Math.round((inrToPaise(variant.mrpInr.toString()) * 85) / 100),
+            );
       const totalCostPaise = unitCostPaise * dto.qtyUnits;
       const totalCostStr = paiseToInrString(totalCostPaise);
       const unitCostStr = paiseToInrString(unitCostPaise);
@@ -732,7 +904,7 @@ export class ShopService {
           variantId: variant.id,
           movementType: StockMovementType.INWARD_GRN,
           qtyDeltaUnits: dto.qtyUnits,
-          batchNumber: dto.batchNumber.trim(),
+          batchNumber: resolvedBatch,
           expiryDate: parsedExpiry,
           unitCostInr: unitCostStr,
           notes:
@@ -764,7 +936,7 @@ export class ShopService {
             creditInr: totalCostStr,
             referenceType: 'GRN',
             referenceId: ledgerEntry.id,
-            narration: `Inward GRN payable (${dto.batchNumber})`,
+            narration: `Inward GRN payable (${resolvedBatch})`,
           },
         ],
       });
@@ -1465,7 +1637,16 @@ export class ShopService {
       where: { tenantId },
       include: {
         storageZone: { select: { name: true, zoneType: true } },
-        variant: { select: { brand: true, productName: true, packLabel: true } },
+        variant: {
+          select: {
+            id: true,
+            eanBarcode: true,
+            brand: true,
+            productName: true,
+            packLabel: true,
+            requiresColdChain: true,
+          },
+        },
       },
       orderBy: { createdAt: 'desc' },
       take: 50,

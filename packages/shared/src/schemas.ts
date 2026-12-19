@@ -123,15 +123,35 @@ export const createStorageZoneSchema = z.object({
 });
 
 export const manualGrnSchema = z.object({
-  storageZoneId: z.string().min(1, 'Storage zone is required'),
-  variantId: z.string().min(1, 'Product variant is required'),
-  qtyUnits: z.number().int().positive('Quantity must be greater than 0'),
-  batchNumber: z.string().trim().min(1, 'Batch number is required'),
-  expiryDate: z.string().nullable().optional(),
-  unitCostInr: z
+  storageZoneId: z.string().trim().optional().nullable(),
+  variantId: z.string().trim().min(1, 'Product variant is required'),
+  qtyUnits: z.coerce
+    .number({ invalid_type_error: 'Quantity must be a whole number' })
+    .int('Quantity must be a whole number')
+    .positive('Quantity must be greater than 0')
+    .max(1000000, 'Quantity cannot exceed 1,000,000 units'),
+  batchNumber: z.string().trim().max(64).optional().nullable(),
+  expiryDate: z
     .string()
     .trim()
-    .regex(/^\d+(\.\d{1,2})?$/, 'Enter valid unit cost in INR'),
+    .refine(
+      (val) =>
+        val === '' ||
+        (/^\d{4}-\d{2}-\d{2}(T.*)?$/.test(val) &&
+          !Number.isNaN(new Date(val).getTime())),
+      'Enter a valid expiry date (YYYY-MM-DD or ISO string)',
+    )
+    .nullable()
+    .optional(),
+  unitCostInr: z
+    .union([z.string(), z.number()])
+    .transform((val) => String(val).trim())
+    .refine(
+      (val) => val === '' || /^\d+(\.\d{1,2})?$/.test(val),
+      'Enter a valid unit cost in INR (e.g. 8.50)',
+    )
+    .optional()
+    .nullable(),
   notes: z.string().trim().max(300).optional(),
   confirmOverride: z.boolean().optional(),
 });

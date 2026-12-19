@@ -1,0 +1,1719 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kirana ERP — Smart Retail, POS & FMCG Supply Hub</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            alabaster: '#F7F8FA',
+            emeraldDeep: '#064E3B',
+            emeraldBrand: '#059669',
+            saffron: '#F59E0B',
+            coral: '#E11D48',
+            ice: '#0284C7',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      background-color: #F7F8FA;
+      color: #0F172A;
+      font-family: 'Inter', system-ui, sans-serif;
+      overflow-x: hidden;
+      background-image:
+        radial-gradient(at 8% 4%, rgba(5, 150, 105, 0.08) 0px, transparent 42%),
+        radial-gradient(at 92% 6%, rgba(245, 158, 11, 0.08) 0px, transparent 38%),
+        radial-gradient(at 80% 92%, rgba(2, 132, 199, 0.06) 0px, transparent 42%);
+      background-attachment: fixed;
+    }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(226, 232, 240, 0.9);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px -10px rgba(15, 23, 42, 0.06);
+    }
+    .glass-header {
+      background: rgba(255, 255, 255, 0.82);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgba(226, 232, 240, 0.85);
+    }
+    .product-card {
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+    .product-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 28px -10px rgba(6, 78, 59, 0.14);
+    }
+    .product-card:active {
+      transform: scale(0.975);
+    }
+    /* Animated liquid wave inside cold-chain circular gauge */
+    @keyframes waveMove {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+    .liquid-wave {
+      animation: waveMove 4.5s linear infinite;
+    }
+    /* Animated pulse radar in Supplier Hub */
+    @keyframes radarPing {
+      0% { transform: scale(0.5); opacity: 0.9; }
+      100% { transform: scale(2.4); opacity: 0; }
+    }
+    .radar-ring {
+      animation: radarPing 2.4s cubic-bezier(0, 0, 0.2, 1) infinite;
+    }
+    .radar-ring-delay {
+      animation: radarPing 2.4s cubic-bezier(0, 0, 0.2, 1) 1.2s infinite;
+    }
+    /* Custom thin scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+
+    /* Print styling for receipt modal */
+    @media print {
+      body * { visibility: hidden; }
+      #receipt-printable, #receipt-printable * { visibility: visible; }
+      #receipt-printable { position: fixed; inset: 0; width: 100%; background: white; padding: 16px; }
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-emerald-100 selection:text-emerald-900">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed top-20 right-4 z-[70] flex flex-col gap-2 pointer-events-none max-w-sm w-full"></div>
+
+  <!-- App Shell -->
+  <div class="flex min-h-screen">
+
+    <!-- Desktop Left Sidebar -->
+    <aside class="hidden md:flex md:flex-col md:w-64 lg:w-[264px] fixed inset-y-0 left-0 z-30 bg-white/90 backdrop-blur-xl border-r border-slate-200/90">
+      <!-- Brand Header -->
+      <div class="h-16 px-5 flex items-center gap-3 border-b border-slate-200/80">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-700 via-emerald-600 to-teal-500 flex items-center justify-center shadow-md shadow-emerald-600/20 text-white shrink-0">
+          <!-- Storefront SVG Logo -->
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 9l1.5-5h15L21 9" />
+            <path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0" />
+            <path d="M5 12v8h14v-8" />
+            <path d="M10 20v-5h4v5" />
+          </svg>
+        </div>
+        <div class="leading-tight">
+          <div class="font-display font-extrabold text-[17px] tracking-tight text-slate-900">Kirana <span class="text-emerald-600">ERP</span></div>
+          <div class="text-[11px] font-medium text-slate-500">Smart Retail &amp; FMCG OS</div>
+        </div>
+      </div>
+
+      <!-- Navigation Links -->
+      <nav class="flex-1 px-3 py-5 space-y-1.5" id="desktop-nav">
+        <button data-tab="dashboard" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+          <span>Store Pulse</span>
+        </button>
+        <button data-tab="pos" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all">
+          <span class="flex items-center gap-3">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M6 12h.01M10 12h.01M14 12h.01M18 12h.01M7 16h10"/></svg>
+            <span>Fast POS Counter</span>
+          </span>
+          <span id="sidebar-cart-badge" class="hidden px-2 py-0.5 text-[11px] font-bold rounded-full bg-emerald-600 text-white tabular">0</span>
+        </button>
+        <button data-tab="inventory" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all">
+          <span class="flex items-center gap-3">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+            <span>Stock &amp; Expiry</span>
+          </span>
+          <span class="px-1.5 py-0.5 text-[10px] font-bold rounded-md bg-rose-50 text-rose-600 border border-rose-200/80">2 FEFO</span>
+        </button>
+        <button data-tab="suppliers" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all">
+          <span class="flex items-center gap-3">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg>
+            <span>Refill &amp; Suppliers</span>
+          </span>
+          <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+        </button>
+      </nav>
+
+      <!-- Bottom Store Trust & DPDP Card -->
+      <div class="p-3.5 m-3 rounded-2xl bg-gradient-to-br from-emerald-950 to-emerald-900 text-white shadow-lg">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-300">DPDP Privacy Active</span>
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        </div>
+        <p class="text-xs text-emerald-100/90 leading-relaxed">Anonymized demand rewards unlocked. Your margins &amp; udhaar stay 100% private.</p>
+        <div class="mt-2.5 pt-2.5 border-t border-white/10 flex items-center justify-between text-[11px]">
+          <span class="text-emerald-200">Monthly Reward</span>
+          <span class="font-mono font-bold text-amber-300">₹0 ERP Fee</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Wrapper -->
+    <div class="flex-1 md:pl-64 lg:pl-[264px] flex flex-col min-w-0 pb-20 md:pb-8">
+
+      <!-- Glassmorphic Top Status Bar -->
+      <header class="glass-header sticky top-0 z-20 px-4 lg:px-7 py-3">
+        <div class="max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-3">
+          <!-- Left: Shop Switcher & Badges -->
+          <div class="flex flex-wrap items-center gap-2.5">
+            <!-- Mobile Brand Dot -->
+            <div class="md:hidden w-8 h-8 rounded-lg bg-emerald-700 text-white flex items-center justify-center font-display font-bold text-sm">K</div>
+
+            <!-- Interactive Shop Switcher -->
+            <div class="relative">
+              <button id="shop-switcher-btn" class="flex items-center gap-2.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200/90 hover:border-emerald-300 shadow-sm transition-all text-left">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 ring-4 ring-emerald-500/15 shrink-0"></span>
+                <div class="leading-tight">
+                  <div class="flex items-center gap-1.5">
+                    <span id="active-shop-name" class="font-display font-bold text-xs sm:text-sm text-slate-900">Shree Krishna Kirana</span>
+                    <svg class="w-3.5 h-3.5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg>
+                  </div>
+                  <div id="active-shop-meta" class="text-[11px] text-slate-500 font-medium">Sector 21, Gandhinagar • UNREGISTERED (&lt;₹40L)</div>
+                </div>
+              </button>
+              <!-- Dropdown Menu -->
+              <div id="shop-switcher-menu" class="hidden absolute left-0 mt-2 w-80 bg-white rounded-2xl border border-slate-200 shadow-xl p-2 z-50">
+                <div class="px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">Switch Active Store &amp; Tax Mode</div>
+                <button onclick="switchShop('kirana')" class="w-full text-left p-2.5 rounded-xl hover:bg-emerald-50/70 transition-colors flex items-start justify-between gap-2">
+                  <div>
+                    <div class="font-semibold text-sm text-slate-900">Shree Krishna Kirana</div>
+                    <div class="text-xs text-slate-500">Sector 21, Gandhinagar • 382010</div>
+                    <span class="inline-block mt-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">UNREGISTERED (&lt;₹40L) • Cash Memo</span>
+                  </div>
+                  <span id="check-kirana" class="text-emerald-600 font-bold text-sm">✓</span>
+                </button>
+                <button onclick="switchShop('supermart')" class="w-full text-left p-2.5 rounded-xl hover:bg-emerald-50/70 transition-colors flex items-start justify-between gap-2 mt-1">
+                  <div>
+                    <div class="font-semibold text-sm text-slate-900">Patel Supermart</div>
+                    <div class="text-xs text-slate-500">Bopal, Ahmedabad • 380058</div>
+                    <span class="inline-block mt-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-sky-50 text-sky-700 border border-sky-200">REGULAR GST • Tax Invoice (CGST/SGST)</span>
+                  </div>
+                  <span id="check-supermart" class="hidden text-emerald-600 font-bold text-sm">✓</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Trust Pills -->
+            <span class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/80">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M9 12.75 11.25 15 15 9.75M21 12c0 1.268-.63 2.39-1.593 3.068a3.745 3.745 0 0 1-1.043 3.296 3.745 3.745 0 0 1-3.296 1.043A3.745 3.745 0 0 1 12 21c-1.268 0-2.39-.63-3.068-1.593a3.746 3.746 0 0 1-3.296-1.043 3.745 3.745 0 0 1-1.043-3.296A3.745 3.745 0 0 1 3 12c0-1.268.63-2.39 1.593-3.068a3.745 3.745 0 0 1 1.043-3.296 3.746 3.746 0 0 1 3.296-1.043A3.746 3.746 0 0 1 12 3c1.268 0 2.39.63 3.068 1.593a3.746 3.746 0 0 1 3.296 1.043 3.746 3.746 0 0 1 1.043 3.296A3.745 3.745 0 0 1 21 12Z"/></svg>
+              VERIFIED STORE
+            </span>
+            <span class="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200/80">
+              ✦ DATA REWARDS ACTIVE
+            </span>
+          </div>
+
+          <!-- Right: Warehouse Mode Toggle + Live IST Clock -->
+          <div class="flex items-center gap-3">
+            <!-- Optional Warehouse Mode Toggle -->
+            <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white border border-slate-200/90 cursor-pointer select-none hover:border-slate-300 transition-colors">
+              <span class="text-[11px] font-semibold text-slate-600">Warehouse Mode</span>
+              <input type="checkbox" id="warehouse-mode-toggle" class="sr-only peer" />
+              <div class="w-8 h-4.5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:bg-emerald-600 relative transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-3.5 after:w-3.5 after:transition-all peer-checked:after:translate-x-3.5"></div>
+            </label>
+
+            <!-- Live IST Clock -->
+            <div class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-mono font-medium tabular shadow-sm">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              <span id="ist-clock">15:39:00 IST</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Main Workspace Container -->
+      <main class="flex-1 px-4 lg:px-7 py-6 max-w-[1440px] w-full mx-auto">
+
+        <!-- ========================================================= -->
+        <!-- VIEW 1: STORE PULSE (DASHBOARD)                           -->
+        <!-- ========================================================= -->
+        <section id="view-dashboard" class="space-y-6">
+          <!-- Top Bento Row: Hero Sales Flow + Cold-Chain & FEFO -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+            <!-- Hero Sales & Revenue Flow Card (7 cols) -->
+            <div class="lg:col-span-7 glass-card rounded-3xl p-5 sm:p-6 flex flex-col justify-between relative overflow-hidden">
+              <div class="flex flex-wrap items-start justify-between gap-4 mb-4">
+                <div>
+                  <div class="flex items-center gap-2 mb-1">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Sales &amp; Revenue Flow</span>
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/80">
+                      <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> Live
+                    </span>
+                  </div>
+                  <div class="flex items-baseline gap-3">
+                    <h1 id="dash-total-sales" class="font-display font-extrabold text-3xl sm:text-4xl tracking-tight text-slate-900 tabular">₹27,650</h1>
+                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100/80 text-emerald-800">
+                      ↑ +14.8% vs last Sat
+                    </span>
+                  </div>
+                </div>
+                <button onclick="switchTab('pos')" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow-md shadow-emerald-700/20 transition-all flex items-center gap-1.5">
+                  <span>Open Fast POS</span>
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14m-7-7 7 7-7 7"/></svg>
+                </button>
+              </div>
+
+              <!-- Payment Breakdown Chips -->
+              <div class="flex flex-wrap items-center gap-2 mb-5">
+                <div class="px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200/80 text-xs font-semibold text-slate-700 tabular">
+                  Cash: <span id="dash-cash" class="font-bold text-slate-900">₹16,400</span>
+                </div>
+                <div class="px-3 py-1.5 rounded-xl bg-sky-50/70 border border-sky-200/70 text-xs font-semibold text-sky-800 tabular">
+                  UPI: <span id="dash-upi" class="font-bold text-sky-950">₹9,100</span>
+                </div>
+                <div class="px-3 py-1.5 rounded-xl bg-amber-50/80 border border-amber-200/80 text-xs font-semibold text-amber-800 tabular">
+                  Udhaar: <span id="dash-udhaar" class="font-bold text-amber-950">₹2,150</span>
+                </div>
+              </div>
+
+              <!-- Interactive Smooth SVG Revenue Curve -->
+              <div class="relative w-full h-44 select-none" id="revenue-chart-wrap">
+                <svg id="revenue-svg" viewBox="0 0 600 175" class="w-full h-full overflow-visible">
+                  <defs>
+                    <linearGradient id="revAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stop-color="#059669" stop-opacity="0.26" />
+                      <stop offset="100%" stop-color="#059669" stop-opacity="0.0" />
+                    </linearGradient>
+                    <linearGradient id="revLineGrad" x1="0" y1="0" x2="1" y2="0">
+                      <stop offset="0%" stop-color="#059669" />
+                      <stop offset="65%" stop-color="#10B981" />
+                      <stop offset="100%" stop-color="#F59E0B" />
+                    </linearGradient>
+                  </defs>
+                  <!-- Subtle horizontal grid lines -->
+                  <line x1="0" y1="30" x2="600" y2="30" stroke="#E2E8F0" stroke-dasharray="4 4" stroke-width="1" />
+                  <line x1="0" y1="80" x2="600" y2="80" stroke="#E2E8F0" stroke-dasharray="4 4" stroke-width="1" />
+                  <line x1="0" y1="130" x2="600" y2="130" stroke="#E2E8F0" stroke-dasharray="4 4" stroke-width="1" />
+                  <!-- Area & Line -->
+                  <path id="rev-area-path" fill="url(#revAreaGrad)" />
+                  <path id="rev-line-path" fill="none" stroke="url(#revLineGrad)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+                  <!-- Interactive Points Group -->
+                  <g id="rev-points"></g>
+                </svg>
+                <!-- Floating Hover Tooltip -->
+                <div id="rev-tooltip" class="hidden absolute pointer-events-none px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-semibold shadow-lg -translate-x-1/2 -translate-y-full transition-all duration-150 tabular"></div>
+              </div>
+
+              <!-- Footer Strip -->
+              <div class="mt-3 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span class="inline-flex items-center gap-1.5 text-amber-700 font-semibold">
+                  <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+                  4 Low Stock SKUs flagged for refill
+                </span>
+                <span class="text-emerald-700 font-semibold tabular">₹1,240 saved this week via Verified Suppliers</span>
+              </div>
+            </div>
+
+            <!-- Cold-Chain & Expiring Soon Card (5 cols) -->
+            <div class="lg:col-span-5 glass-card rounded-3xl p-5 sm:p-6 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between mb-4">
+                  <div>
+                    <h2 class="font-display font-bold text-base text-slate-900">Cold-Chain &amp; Expiring Soon</h2>
+                    <p class="text-xs text-slate-500">Sell-first FEFO queue for dairy &amp; fresh stock</p>
+                  </div>
+                  <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-sky-50 text-sky-700 border border-sky-200/80">
+                    ❄ 4.2°C Verified
+                  </span>
+                </div>
+
+                <!-- Liquid-Fill Circular Gauge + Summary -->
+                <div class="flex items-center gap-4 p-3.5 rounded-2xl bg-gradient-to-r from-sky-50/80 via-white to-emerald-50/40 border border-sky-100 mb-4">
+                  <div class="relative w-20 h-20 rounded-full overflow-hidden border-2 border-sky-300/80 bg-white shadow-inner shrink-0 flex items-center justify-center">
+                    <!-- Liquid Fill SVG -->
+                    <div class="absolute inset-x-0 bottom-0 h-[56%] overflow-hidden">
+                      <svg class="liquid-wave w-[200%] h-full" viewBox="0 0 200 60" preserveAspectRatio="none">
+                        <path d="M0 14 Q 25 2, 50 14 T 100 14 T 150 14 T 200 14 L 200 60 L 0 60 Z" fill="rgba(2, 132, 199, 0.35)" />
+                        <path d="M0 18 Q 25 28, 50 18 T 100 18 T 150 18 T 200 18 L 200 60 L 0 60 Z" fill="rgba(14, 165, 233, 0.55)" />
+                      </svg>
+                    </div>
+                    <div class="relative z-10 text-center leading-none">
+                      <div class="font-display font-extrabold text-lg text-slate-900 tabular">54%</div>
+                      <div class="text-[9px] font-bold text-sky-900 uppercase">Cooler</div>
+                    </div>
+                  </div>
+                  <div class="min-w-0 flex-1">
+                    <div class="font-display font-bold text-sm text-slate-900">Amul Visi-Cooler 1</div>
+                    <div class="text-xs text-slate-500 mt-0.5">35 dairy &amp; beverage units chilled safely</div>
+                    <div class="mt-2 flex items-center gap-2 text-[11px] font-semibold">
+                      <span class="px-2 py-0.5 rounded-md bg-white border border-sky-200 text-sky-700">Milk • Dahi • Paneer</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Optional Warehouse Mode Ambient Capacity Bars (Hidden in Default Kirana Mode) -->
+                <div id="warehouse-capacity-panel" class="hidden mb-4 p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2.5 transition-all">
+                  <div class="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    <span>Warehouse Mode — Ambient Zones</span>
+                    <span class="text-emerald-700">Active</span>
+                  </div>
+                  <div>
+                    <div class="flex justify-between text-xs font-semibold mb-1">
+                      <span class="text-slate-700">Main Ambient Rack</span>
+                      <span class="text-slate-900 tabular">72% Full</span>
+                    </div>
+                    <div class="h-2 rounded-full bg-slate-200 overflow-hidden">
+                      <div class="h-full w-[72%] rounded-full bg-gradient-to-r from-emerald-500 to-teal-500"></div>
+                    </div>
+                  </div>
+                  <div>
+                    <div class="flex justify-between text-xs font-semibold mb-1">
+                      <span class="text-slate-700">Godown Bulk Floor</span>
+                      <span class="text-slate-900 tabular">28% Used</span>
+                    </div>
+                    <div class="h-2 rounded-full bg-slate-200 overflow-hidden">
+                      <div class="h-full w-[28%] rounded-full bg-slate-600"></div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Urgent FEFO Queue Cards -->
+                <div class="space-y-2.5" id="dash-fefo-list"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom Bento Row: Dark-Emerald Supplier Hub + Udhaar & FMCG Pulse -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+            <!-- Sleek Dark-Emerald Smart Auto-Order & Verified Supplier Hub (7 cols) -->
+            <div class="lg:col-span-7 rounded-3xl p-5 sm:p-6 text-white relative overflow-hidden shadow-xl" style="background: linear-gradient(135deg, #064E3B 0%, #043629 58%, #3B280A 100%);">
+              <!-- Subtle ambient glow -->
+              <div class="absolute -top-16 -right-16 w-56 h-56 rounded-full bg-amber-400/15 blur-3xl pointer-events-none"></div>
+
+              <div class="relative z-10 flex flex-wrap items-center justify-between gap-2 mb-4">
+                <div>
+                  <span class="text-[10px] font-bold uppercase tracking-widest text-amber-300">ML Constrained Replenishment</span>
+                  <h2 class="font-display font-bold text-lg text-white">Smart Auto-Order &amp; Verified Supplier Hub</h2>
+                </div>
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-white/10 border border-white/15 text-emerald-200">
+                  Budget Cap: ₹25,000
+                </span>
+              </div>
+
+              <div class="relative z-10 grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                <!-- Pending Auto-Order Queue -->
+                <div class="p-3.5 rounded-2xl bg-white/10 border border-white/10 backdrop-blur-md flex flex-col justify-between">
+                  <div>
+                    <div class="text-[11px] font-semibold text-emerald-200 mb-2">Pending Approval</div>
+                    <div class="space-y-1.5 text-xs">
+                      <div class="flex items-center justify-between bg-black/20 px-2.5 py-1.5 rounded-lg">
+                        <span class="font-semibold">Oreo ₹10</span>
+                        <span class="font-mono text-amber-300 font-bold">30 Packs</span>
+                      </div>
+                      <div class="flex items-center justify-between bg-black/20 px-2.5 py-1.5 rounded-lg">
+                        <span class="font-semibold">Amul Milk</span>
+                        <span class="font-mono text-sky-300 font-bold">2 Crates</span>
+                      </div>
+                    </div>
+                  </div>
+                  <button id="approve-auto-order-btn" onclick="approveAutoOrder()" class="mt-3 w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-display font-extrabold text-xs shadow-lg shadow-amber-500/25 transition-all active:scale-95">
+                    ⚡ One-Tap Approve Order
+                  </button>
+                </div>
+
+                <!-- Recommended Verified Supplier -->
+                <div class="p-3.5 rounded-2xl bg-white/10 border border-white/10 backdrop-blur-md flex flex-col justify-between">
+                  <div>
+                    <div class="text-[11px] font-semibold text-emerald-200 mb-1.5">Recommended Supplier</div>
+                    <div class="font-display font-bold text-sm text-white">Gujarat Foods Distributors</div>
+                    <div class="flex items-center gap-1.5 mt-1.5">
+                      <span class="px-1.5 py-0.5 rounded bg-emerald-400/20 text-emerald-200 text-[10px] font-bold border border-emerald-400/30">✓ VERIFIED</span>
+                      <span class="text-xs font-semibold text-amber-300">★ 4.9</span>
+                      <span class="text-[11px] text-emerald-100/70">• 4.2 km</span>
+                    </div>
+                  </div>
+                  <div class="mt-3 pt-2.5 border-t border-white/10 space-y-1 text-[11px] text-emerald-100/90 tabular">
+                    <div class="flex justify-between"><span>Best Rate (Oreo)</span><span class="font-bold text-white">₹8.40 / unit</span></div>
+                    <div class="flex justify-between"><span>Fill Rate</span><span class="font-bold text-emerald-300">98.6%</span></div>
+                  </div>
+                </div>
+
+                <!-- Animated Delivery Status Radar -->
+                <div class="p-3.5 rounded-2xl bg-white/10 border border-white/10 backdrop-blur-md flex flex-col justify-between">
+                  <div class="flex items-center justify-between">
+                    <span class="text-[11px] font-semibold text-emerald-200">Live Delivery Radar</span>
+                    <span class="text-[10px] font-mono text-amber-300">#PO-4091</span>
+                  </div>
+                  <div class="my-2 flex items-center justify-center relative h-16">
+                    <div class="w-10 h-10 rounded-full border border-emerald-400/40 absolute radar-ring"></div>
+                    <div class="w-10 h-10 rounded-full border border-amber-400/40 absolute radar-ring-delay"></div>
+                    <div class="w-8 h-8 rounded-full bg-emerald-400/25 border border-emerald-300 flex items-center justify-center relative z-10">
+                      <span class="w-2.5 h-2.5 rounded-full bg-emerald-300"></span>
+                    </div>
+                  </div>
+                  <div>
+                    <div class="font-display font-bold text-xs text-white">Out for Delivery</div>
+                    <div class="text-[11px] text-emerald-200 tabular">ETA 28 mins • Sector 21</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Pending Udhaar & FMCG Demand Pulse (5 cols) -->
+            <div class="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-4">
+              <!-- Pending Udhaar Card -->
+              <div class="glass-card rounded-3xl p-5">
+                <div class="flex items-center justify-between mb-3">
+                  <div>
+                    <div class="text-xs font-bold uppercase tracking-wider text-slate-400">Pending Udhaar</div>
+                    <div class="font-display font-extrabold text-xl text-slate-900 tabular" id="dash-udhaar-total">₹4,150 <span class="text-xs font-semibold text-slate-500">• 3 Due</span></div>
+                  </div>
+                  <button onclick="switchTab('pos')" class="text-xs font-bold text-emerald-700 hover:underline">+ Bill Udhaar</button>
+                </div>
+                <div class="space-y-2">
+                  <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-200/70">
+                    <div class="flex items-center gap-2.5">
+                      <div class="w-8 h-8 rounded-full bg-amber-100 text-amber-800 font-bold text-xs flex items-center justify-center">SJ</div>
+                      <div class="leading-tight">
+                        <div class="text-xs font-bold text-slate-900">Sureshbhai Joshi</div>
+                        <div class="text-[11px] text-rose-600 font-semibold tabular">₹1,200 due</div>
+                      </div>
+                    </div>
+                    <button onclick="sendUdhaarRemind('Sureshbhai Joshi', 1200)" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[11px] font-bold transition-colors">Remind</button>
+                  </div>
+                  <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-200/70">
+                    <div class="flex items-center gap-2.5">
+                      <div class="w-8 h-8 rounded-full bg-sky-100 text-sky-800 font-bold text-xs flex items-center justify-center">MP</div>
+                      <div class="leading-tight">
+                        <div class="text-xs font-bold text-slate-900">Mohanbhai Patel</div>
+                        <div class="text-[11px] text-amber-700 font-semibold tabular">₹850 due</div>
+                      </div>
+                    </div>
+                    <button onclick="sendUdhaarRemind('Mohanbhai Patel', 850)" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[11px] font-bold transition-colors">Remind</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- FMCG Demand Pulse Card -->
+              <div class="glass-card rounded-3xl p-5 flex items-center justify-between gap-4">
+                <div>
+                  <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">FMCG Brand Pulse</div>
+                  <div class="flex items-baseline gap-2 mt-0.5">
+                    <span class="font-display font-extrabold text-2xl text-emerald-600 tabular">+12%</span>
+                    <span class="text-xs font-semibold text-slate-700">Milk demand surge</span>
+                  </div>
+                  <div class="text-[11px] text-slate-500 mt-0.5">Sector 21 pincode • Amul &amp; Mondelez synced</div>
+                </div>
+                <svg class="w-24 h-12 shrink-0" viewBox="0 0 100 48">
+                  <path d="M4 38 L22 32 L40 35 L58 20 L76 24 L96 8" fill="none" stroke="#059669" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+                  <circle cx="96" cy="8" r="4" fill="#059669" />
+                </svg>
+              </div>
+            </div>
+
+          </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- VIEW 2: FAST POS COUNTER (DYNAMIC STOREFRONT)             -->
+        <!-- ========================================================= -->
+        <section id="view-pos" class="hidden">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+            <!-- Left Storefront Product Grid (8 cols) -->
+            <div class="lg:col-span-8 space-y-4">
+              <!-- Search & Category Filter Bar -->
+              <div class="glass-card rounded-2xl p-4 space-y-3">
+                <div class="relative">
+                  <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                  <input id="pos-search" type="text" placeholder="Search SKU, brand, or scan barcode (Press Enter to add)..." class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none text-sm font-medium transition-all" />
+                </div>
+                <div class="flex items-center gap-2 overflow-x-auto pb-1" id="pos-category-pills"></div>
+              </div>
+
+              <!-- Dynamic Visual Product Grid -->
+              <div id="pos-product-grid" class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3.5"></div>
+            </div>
+
+            <!-- Right Floating Bill Cart (4 cols) -->
+            <div class="lg:col-span-4 glass-card rounded-3xl p-5 sticky top-20 space-y-4">
+              <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div>
+                  <h2 class="font-display font-bold text-base text-slate-900">Current Bill</h2>
+                  <div id="pos-invoice-mode-badge" class="text-[11px] font-bold text-amber-700">CASH MEMO • Zero GST Lines</div>
+                </div>
+                <button onclick="clearCart()" class="text-xs font-semibold text-slate-400 hover:text-rose-600 transition-colors">Clear</button>
+              </div>
+
+              <!-- Cart Items -->
+              <div id="pos-cart-items" class="space-y-2.5 max-h-64 overflow-y-auto pr-1"></div>
+
+              <!-- Payment Mode Tabs -->
+              <div class="pt-2 border-t border-slate-100">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Payment Mode</div>
+                <div class="grid grid-cols-5 gap-1.5" id="payment-mode-tabs">
+                  <button data-mode="CASH" class="pay-mode-btn py-1.5 rounded-lg text-[11px] font-bold border transition-all">CASH</button>
+                  <button data-mode="UPI" class="pay-mode-btn py-1.5 rounded-lg text-[11px] font-bold border transition-all">UPI</button>
+                  <button data-mode="CARD" class="pay-mode-btn py-1.5 rounded-lg text-[11px] font-bold border transition-all">CARD</button>
+                  <button data-mode="UDHAAR" class="pay-mode-btn py-1.5 rounded-lg text-[11px] font-bold border transition-all">UDHAAR</button>
+                  <button data-mode="SPLIT" class="pay-mode-btn py-1.5 rounded-lg text-[11px] font-bold border transition-all">SPLIT</button>
+                </div>
+
+                <!-- Dynamic Payment Panel (Cash Tender / UPI QR / Udhaar Customer) -->
+                <div id="payment-extra-panel" class="mt-3"></div>
+              </div>
+
+              <!-- Totals & Checkout CTA -->
+              <div class="pt-3 border-t border-slate-200/80 space-y-1.5 text-sm tabular">
+                <div id="pos-tax-breakdown" class="space-y-1 text-xs text-slate-500"></div>
+                <div class="flex items-center justify-between pt-1">
+                  <span class="font-display font-bold text-slate-700">Total Payable</span>
+                  <span id="pos-grand-total" class="font-display font-extrabold text-2xl text-slate-900">₹0.00</span>
+                </div>
+                <button id="complete-sale-btn" onclick="completeSale()" class="mt-2 w-full py-3 rounded-xl bg-gradient-to-r from-emerald-700 to-emerald-600 hover:from-emerald-800 hover:to-emerald-700 text-white font-display font-bold text-sm shadow-lg shadow-emerald-700/20 transition-all active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed">
+                  Complete Sale &amp; Print Bill →
+                </button>
+              </div>
+            </div>
+
+          </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- VIEW 3: STOCK & EXPIRY (4-LEVEL CATALOG + ADD STOCK)      -->
+        <!-- ========================================================= -->
+        <section id="view-inventory" class="hidden space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h1 class="font-display font-extrabold text-2xl text-slate-900">Stock &amp; Expiry Catalog</h1>
+              <p class="text-xs sm:text-sm text-slate-500">Visual 4-level food &amp; dairy inventory with FEFO expiry alerts</p>
+            </div>
+            <button onclick="openAddStockDrawer()" class="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-bold shadow-md shadow-emerald-700/20 transition-all flex items-center gap-2">
+              <span>+ Add Stock Received</span>
+            </button>
+          </div>
+
+          <!-- Category Filter Bar -->
+          <div class="flex items-center gap-2 overflow-x-auto pb-1" id="inv-category-pills"></div>
+
+          <!-- Inventory Cards Grid -->
+          <div id="inv-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"></div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- VIEW 4: REFILL & VERIFIED SUPPLIERS                       -->
+        <!-- ========================================================= -->
+        <section id="view-suppliers" class="hidden space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h1 class="font-display font-extrabold text-2xl text-slate-900">Refill &amp; Verified Suppliers</h1>
+              <p class="text-xs sm:text-sm text-slate-500">Order directly from FSSAI &amp; GSTIN verified distributors serving your pincode</p>
+            </div>
+            <span class="px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold">
+              ✓ Only Verified Distributors Shown
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <!-- Left: Product Picker + Verified Distributors Comparison (8 cols) -->
+            <div class="lg:col-span-8 space-y-4">
+              <!-- SKU & Quantity Bar -->
+              <div class="glass-card rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4">
+                <div class="flex items-center gap-3 flex-1 min-w-[220px]">
+                  <div id="refill-selected-icon" class="w-12 h-12 rounded-xl bg-blue-50 flex items-center justify-center shrink-0"></div>
+                  <div class="flex-1">
+                    <label class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Select Product to Refill</label>
+                    <select id="refill-sku-select" class="w-full mt-0.5 text-sm font-bold text-slate-900 bg-transparent outline-none cursor-pointer"></select>
+                  </div>
+                </div>
+                <div class="flex items-center gap-3">
+                  <div>
+                    <label class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Order Qty (Units)</label>
+                    <input id="refill-qty-input" type="number" min="1" value="30" class="w-24 mt-0.5 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 font-mono font-bold text-sm text-slate-900 tabular" />
+                  </div>
+                  <div>
+                    <label class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Sort By</label>
+                    <select id="refill-sort-select" class="mt-0.5 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-700 outline-none">
+                      <option value="price">Lowest Price</option>
+                      <option value="eta">Fastest ETA</option>
+                      <option value="fill">Highest Fill Rate</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Verified Distributor Cards -->
+              <div id="supplier-list" class="space-y-3.5"></div>
+            </div>
+
+            <!-- Right: Active Live Orders Tracker (4 cols) -->
+            <div class="lg:col-span-4 glass-card rounded-3xl p-5 space-y-4">
+              <div class="flex items-center justify-between">
+                <h2 class="font-display font-bold text-base text-slate-900">Live Purchase Orders</h2>
+                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+              </div>
+              <div id="active-po-list" class="space-y-3"></div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- Mobile Sticky Bottom Nav Bar -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-lg border-t border-slate-200 px-2 py-1.5 flex items-center justify-around" id="mobile-nav">
+    <button data-tab="dashboard" class="mob-nav-btn flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[11px] font-bold">
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+      <span>Pulse</span>
+    </button>
+    <button data-tab="pos" class="mob-nav-btn flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[11px] font-bold relative">
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M7 16h10"/></svg>
+      <span>POS</span>
+    </button>
+    <button data-tab="inventory" class="mob-nav-btn flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[11px] font-bold">
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/></svg>
+      <span>Stock</span>
+    </button>
+    <button data-tab="suppliers" class="mob-nav-btn flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[11px] font-bold">
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg>
+      <span>Refill</span>
+    </button>
+  </nav>
+
+  <!-- ========================================================= -->
+  <!-- SLIDE-OVER DRAWER: ADD STOCK RECEIVED                     -->
+  <!-- ========================================================= -->
+  <div id="add-stock-drawer" class="hidden fixed inset-0 z-50 flex justify-end bg-slate-900/40 backdrop-blur-xs">
+    <div class="w-full max-w-md bg-white h-full shadow-2xl p-6 flex flex-col justify-between overflow-y-auto">
+      <div class="space-y-5">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+          <div>
+            <h2 class="font-display font-bold text-lg text-slate-900">Add Stock Received</h2>
+            <p class="text-xs text-slate-500">Auto-routes cold-chain items &amp; calculates expiry</p>
+          </div>
+          <button onclick="closeAddStockDrawer()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 font-bold">✕</button>
+        </div>
+
+        <div class="space-y-4">
+          <div>
+            <label class="text-xs font-bold text-slate-700 block mb-1.5">Product</label>
+            <select id="drawer-sku-select" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold outline-none focus:border-emerald-500"></select>
+          </div>
+
+          <!-- Units vs Crates/Cartons Toggle -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label class="text-xs font-bold text-slate-700">Quantity Received</label>
+              <div class="inline-flex rounded-lg bg-slate-100 p-0.5 text-[11px] font-bold">
+                <button type="button" id="unit-mode-units" onclick="setDrawerUnitMode('units')" class="px-2.5 py-1 rounded-md bg-white text-emerald-700 shadow-xs">Packets/Units</button>
+                <button type="button" id="unit-mode-cases" onclick="setDrawerUnitMode('cases')" class="px-2.5 py-1 rounded-md text-slate-500">Crates/Cartons</button>
+              </div>
+            </div>
+            <input id="drawer-qty-input" type="number" min="1" value="20" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-mono font-bold text-base tabular outline-none focus:border-emerald-500" />
+            <div id="drawer-qty-hint" class="mt-1.5 text-xs font-semibold text-emerald-700"></div>
+          </div>
+
+          <div>
+            <label class="text-xs font-bold text-slate-700 block mb-1.5">Storage Destination</label>
+            <div id="drawer-zone-badge" class="px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-700 flex items-center justify-between"></div>
+          </div>
+
+          <div>
+            <label class="text-xs font-bold text-slate-700 block mb-1.5">Expiry Date (Auto-filled from shelf life)</label>
+            <input id="drawer-expiry-input" type="date" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold outline-none focus:border-emerald-500" />
+          </div>
+        </div>
+      </div>
+
+      <div class="pt-4 border-t border-slate-100 flex gap-3">
+        <button onclick="closeAddStockDrawer()" class="flex-1 py-2.5 rounded-xl border border-slate-200 text-sm font-bold text-slate-600 hover:bg-slate-50">Cancel</button>
+        <button onclick="submitAddStock()" class="flex-1 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-bold shadow-md">Confirm &amp; Add Stock</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL: INDIAN RECEIPT (CASH MEMO / GST TAX INVOICE)       -->
+  <!-- ========================================================= -->
+  <div id="receipt-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+    <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl overflow-hidden">
+      <div class="px-5 py-3.5 bg-emerald-950 text-white flex items-center justify-between">
+        <span id="receipt-modal-title" class="text-xs font-bold uppercase tracking-wider text-emerald-300">Receipt Generated</span>
+        <button onclick="closeReceiptModal()" class="text-white/70 hover:text-white font-bold">✕</button>
+      </div>
+      <div id="receipt-printable" class="p-6 font-mono text-xs text-slate-800 space-y-3"></div>
+      <div class="px-5 py-4 bg-slate-50 border-t border-slate-200 flex items-center gap-2.5">
+        <button onclick="window.print()" class="flex-1 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-sans font-bold text-xs transition-colors">🖨 Print Bill</button>
+        <button onclick="shareReceiptWhatsApp()" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-sans font-bold text-xs transition-colors">💬 Share on WhatsApp</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. CUSTOM INLINE SVG PACKAGING ILLUSTRATIONS FOR ALL 12 INDIAN PRODUCTS
+    // =========================================================================
+    function getProductSVG(id) {
+      const svgs = {
+        'oreo-10': `
+          <svg viewBox="0 0 88 88" class="w-full h-full drop-shadow-sm">
+            <rect x="8" y="22" width="72" height="44" rx="7" fill="#1D4ED8"/>
+            <rect x="8" y="22" width="72" height="14" rx="5" fill="#2563EB"/>
+            <path d="M8 28 L4 24 L4 64 L8 60 Z" fill="#1E40AF"/>
+            <path d="M80 28 L84 24 L84 64 L80 60 Z" fill="#1E40AF"/>
+            <circle cx="58" cy="46" r="13" fill="#1E293B" stroke="#0F172A" stroke-width="2"/>
+            <circle cx="58" cy="46" r="8" fill="none" stroke="#475569" stroke-dasharray="2 2" stroke-width="1.5"/>
+            <path d="M46 47 Q58 53 70 47" stroke="#F8FAFC" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+            <rect x="14" y="34" width="28" height="13" rx="3" fill="#FFFFFF"/>
+            <text x="28" y="43.5" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-weight="800" font-size="8.5" fill="#1D4ED8">OREO</text>
+            <text x="28" y="57" text-anchor="middle" font-family="Inter,sans-serif" font-weight="700" font-size="7" fill="#BAE6FD">₹10 PACK</text>
+          </svg>`,
+        'oreo-30': `
+          <svg viewBox="0 0 88 88" class="w-full h-full drop-shadow-sm">
+            <rect x="20" y="8" width="48" height="72" rx="8" fill="#1E3A8A"/>
+            <rect x="20" y="8" width="48" height="16" rx="6" fill="#2563EB"/>
+            <rect x="27" y="18" width="34" height="14" rx="4" fill="#FFFFFF"/>
+            <text x="44" y="28" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-weight="800" font-size="9.5" fill="#1E3A8A">OREO</text>
+            <circle cx="44" cy="52" r="14" fill="#0F172A" stroke="#334155" stroke-width="2"/>
+            <path d="M31 52 Q44 58 57 52" stroke="#FFFFFF" stroke-width="3" fill="none"/>
+            <rect x="28" y="68" width="32" height="8" rx="3" fill="#F59E0B"/>
+            <text x="44" y="74.5" text-anchor="middle" font-family="Inter,sans-serif" font-weight="800" font-size="6.5" fill="#0F172A">FAMILY ₹30</text>
+          </svg>`,
+        'parleg-10': `
+          <svg viewBox="0 0 88 88" class="w-full h-full drop-shadow-sm">
+            <rect x="10" y="22" width="68" height="44" rx="6" fill="#FACC15"/>
+            <rect x="10" y="22" width="12" height="44" rx="4" fill="#FDE047"/>
+            <rect x="66" y="22" width="12" height="44" rx="4" fill="#FDE047"/>
+            <rect x="10" y="28" width="68" height="4" fill="#DC2626"/>
+            <rect x="10" y="56" width="68" height="4" fill="#DC2626"/>
+            <rect x="22" y="34" width="44" height="20" rx="4" fill="#FFFFFF"/>
+            <text x="44" y="45" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-weight="800" font-size="9.5" fill="#DC2626">Parle-G</text>
+            <text x="44" y="52" text-anchor="middle" font-family="Inter,sans-serif" font-weight="700" font-size="6" fill="#B45309">GOLD • ₹10</text>
+          </svg>`,
+        'goodday-10': `
+          <svg viewBox="0 0 88 88" class="w-full h-full drop-shadow-sm">
+            <rect x="10" y="22" width="68" height="44" rx="7" fill="#EA580C"/>
+            <rect x="10" y="22" width="68" height="18" rx="6" fill="#F59E0B"/>
+            <circle cx="62" cy="48" r="12" fill="#FDE68A" stroke="#D97706" stroke-width="2"/>
+            <circle cx="59" cy="45" r="2" fill="#92400E"/><circle cx="65" cy="50" r="2" fill="#92400E"/>
+            <text x="33" y="41" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-weight="800" font-size="9" fill="#FFFFFF">Good</text>
+            <text x="33" y="51" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-weight="800" font-size="9" fill="#FEF08A">Day</text>
+            <text x="33" y="60" text-anchor="middle" font-family="Inter,sans-serif" font-weight="700" font-size="6" fill="#FFEDD5">CASHEW</text>
+          </svg>`,
+        'marie-10': `
+          <svg viewBox="0 0 88 88" class="w-full h-full drop-shadow-sm">
+            <rect x="10" y="23" width="68" height="42" rx="7" fill="#DC2626"/>
+            <rect x="10" y="23" width="68" height="10" rx="5" fill="#EF4444"/>
+            <circle cx="62" cy="46" r="11" fill="#FEF3C7" stroke="#F59E0B" stroke-width="2"/>
+            <circle cx="62" cy="46" r="6" fill="none" stroke="#D97706" stroke-dasharray="1.8 1.8" stroke-width="1.2"/>
+            <text x="32" y="43" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-weight="800" font-size="8.5" fill="#FEF08A">MARIE</text>
+            <text x="32" y="53" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-weight="800" font-size="8" fill="#FFFFFF">GOLD</text>
+          </svg>`,
+        'amul-milk': `
+          <svg viewBox="0 0 88 88" class="w-full h-full drop-shadow-sm">
+            <path d="M22 14 Q44 10 66 14 L70 72 Q44 78 18 72 Z" fill="#FFFFFF" stroke="#0284C7" stroke-width="2.5"/>
+            <path d="M20 44 Q44 38 68 44 L70 72 Q44 78 18 72 Z" fill="#0284C7"/>
+            <rect x="28" y="22" width="32" height="13" rx="3" fill="#E0F2FE"/>
+            <text x="44" y="31.5" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-weight="800" font-size="9" fill="#DC2626">Amul</text>
+            <text x="44" y="56" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-weight="800" font-size="8.5" fill="#FFFFFF">TAAZA</text>
+            <text x="44" y="66" text-anchor="middle" font-family="Inter,sans-serif" font-weight="700" font-size="6.5" fill="#BAE6FD">500 ml MILK</text>
+          </svg>`,
+        'amul-dahi': `
+          <svg viewBox="0 0 88 88" class="w-full h-full drop-shadow-sm">
+            <rect x="18" y="18" width="52" height="10" rx="4" fill="#16A34A"/>
+            <path d="M22 28 L66 28 L61 72 Q44 76 27 72 Z" fill="#FFFFFF" stroke="#16A34A" stroke-width="2.2"/>
+            <rect x="27" y="36" width="34" height="12" rx="3" fill="#DCFCE7"/>
+            <text x="44" y="45" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-weight="800" font-size="8.5" fill="#DC2626">Amul</text>
+            <text x="44" y="58" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-weight="800" font-size="8.5" fill="#15803D">MASTI</text>
+            <text x="44" y="67" text-anchor="middle" font-family="Inter,sans-serif" font-weight="700" font-size="6.5" fill="#475569">DAHI 400g</text>
+          </svg>`,
+        'amul-paneer': `
+          <svg viewBox="0 0 88 88" class="w-full h-full drop-shadow-sm">
+            <rect x="14" y="18" width="60" height="52" rx="8" fill="#FEF3C7" stroke="#D97706" stroke-width="2.2"/>
+            <rect x="14" y="18" width="60" height="18" rx="6" fill="#1D4ED8"/>
+            <text x="44" y="30" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-weight="800" font-size="9" fill="#FFFFFF">Amul</text>
+            <rect x="26" y="42" width="14" height="12" rx="2" fill="#FFFFFF" stroke="#F59E0B" stroke-width="1.5"/>
+            <rect x="44" y="42" width="14" height="12" rx="2" fill="#FFFFFF" stroke="#F59E0B" stroke-width="1.5"/>
+            <text x="44" y="64" text-anchor="middle" font-family="Inter,sans-serif" font-weight="800" font-size="7" fill="#92400E">PANEER 200g</text>
+          </svg>`,
+        'lays-20': `
+          <svg viewBox="0 0 88 88" class="w-full h-full drop-shadow-sm">
+            <path d="M20 12 L68 12 L65 76 L23 76 Z" rx="6" fill="#2563EB"/>
+            <path d="M20 12 L68 12 L68 18 L20 18 Z" fill="#1D4ED8"/>
+            <path d="M23 70 L65 70 L65 76 L23 76 Z" fill="#1D4ED8"/>
+            <circle cx="44" cy="40" r="15" fill="#FACC15" stroke="#EF4444" stroke-width="2.5"/>
+            <text x="44" y="43.5" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-weight="800" font-size="9.5" fill="#DC2626">Lay's</text>
+            <text x="44" y="64" text-anchor="middle" font-family="Inter,sans-serif" font-weight="800" font-size="6.2" fill="#FFFFFF">MAGIC MASALA</text>
+          </svg>`,
+        'maggi-14': `
+          <svg viewBox="0 0 88 88" class="w-full h-full drop-shadow-sm">
+            <rect x="14" y="16" width="60" height="56" rx="7" fill="#FACC15" stroke="#EAB308" stroke-width="2"/>
+            <ellipse cx="44" cy="38" rx="22" ry="13" fill="#DC2626"/>
+            <text x="44" y="41.5" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-weight="800" font-size="10.5" fill="#FEF08A">Maggi</text>
+            <text x="44" y="60" text-anchor="middle" font-family="Inter,sans-serif" font-weight="800" font-size="6.8" fill="#991B1B">2-MIN NOODLES</text>
+          </svg>`,
+        'thumsup-40': `
+          <svg viewBox="0 0 88 88" class="w-full h-full drop-shadow-sm">
+            <rect x="38" y="8" width="12" height="7" rx="2" fill="#DC2626"/>
+            <path d="M38 15 L50 15 L56 30 L56 74 Q56 79 44 79 Q32 79 32 74 L32 30 Z" fill="#1E293B"/>
+            <rect x="32" y="38" width="24" height="19" fill="#DC2626"/>
+            <rect x="32" y="38" width="24" height="5" fill="#1D4ED8"/>
+            <text x="44" y="51" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-weight="800" font-size="6.2" fill="#FFFFFF">Thums Up</text>
+            <path d="M36 28 L36 34" stroke="#64748B" stroke-width="2" stroke-linecap="round"/>
+          </svg>`,
+        'tatasalt-28': `
+          <svg viewBox="0 0 88 88" class="w-full h-full drop-shadow-sm">
+            <rect x="18" y="12" width="52" height="64" rx="7" fill="#FFFFFF" stroke="#0284C7" stroke-width="2.2"/>
+            <rect x="18" y="12" width="52" height="18" rx="5" fill="#0369A1"/>
+            <text x="44" y="24" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-weight="800" font-size="8.5" fill="#FFFFFF">TATA</text>
+            <text x="44" y="45" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-weight="800" font-size="11" fill="#0369A1">SALT</text>
+            <rect x="26" y="55" width="36" height="11" rx="3" fill="#E0F2FE"/>
+            <text x="44" y="63" text-anchor="middle" font-family="Inter,sans-serif" font-weight="800" font-size="6.5" fill="#0369A1">1 KG PACK</text>
+          </svg>`
+      };
+      return svgs[id] || '';
+    }
+
+    // =========================================================================
+    // 2. APPLICATION STATE (LIVE SYNCED ACROSS ALL 4 VIEWS)
+    // =========================================================================
+    const SHOPS = {
+      kirana: {
+        id: 'kirana',
+        name: 'Shree Krishna Kirana',
+        address: 'Plot 14, Sector 21, Gandhinagar - 382010',
+        shortMeta: 'Sector 21, Gandhinagar • UNREGISTERED (<₹40L)',
+        taxMode: 'UNREGISTERED',
+        gstin: null
+      },
+      supermart: {
+        id: 'supermart',
+        name: 'Patel Supermart',
+        address: 'Shop 2, Gala Empire, Bopal, Ahmedabad - 380058',
+        shortMeta: 'Bopal, Ahmedabad • REGULAR GST',
+        taxMode: 'REGULAR_GST',
+        gstin: '24AABCP1234F1Z5'
+      }
+    };
+
+    let activeShop = SHOPS.kirana;
+    let activeTab = 'dashboard';
+    let posCategory = 'All';
+    let invCategory = 'All';
+    let paymentMode = 'CASH';
+    let cashTender = 0;
+    let selectedUdhaarCustomerId = 'c1';
+    let drawerUnitMode = 'units';
+    let lastReceiptData = null;
+
+    const salesStats = {
+      total: 27650,
+      cash: 16400,
+      upi: 9100,
+      udhaar: 2150,
+      hourly: [
+        { label: '8 AM', val: 1450 },
+        { label: '9 AM', val: 2800 },
+        { label: '10 AM', val: 3650 },
+        { label: '11 AM', val: 3100 },
+        { label: '12 PM', val: 4200 },
+        { label: '1 PM', val: 2950 },
+        { label: '2 PM', val: 3400 },
+        { label: '3 PM', val: 6100 }
+      ]
+    };
+
+    const products = [
+      { id: 'oreo-10', name: 'Oreo Original', pack: '₹10 Pack (43.75g)', category: 'Biscuits', mrp: 10, gst: 5, stock: 70, casesize: 144, shelfDays: 180, cold: false, expiryText: '165d left', urgent: false, bg: 'bg-blue-50/80', barcode: '8901233010101' },
+      { id: 'oreo-30', name: 'Oreo Original', pack: '₹30 Pack (120g)', category: 'Biscuits', mrp: 30, gst: 5, stock: 24, casesize: 48, shelfDays: 180, cold: false, expiryText: '150d left', urgent: false, bg: 'bg-indigo-50/80', barcode: '8901233010309' },
+      { id: 'parleg-10', name: 'Parle-G Gold', pack: '₹10 Pack (100g)', category: 'Biscuits', mrp: 10, gst: 5, stock: 55, casesize: 120, shelfDays: 180, cold: false, expiryText: '132d left', urgent: false, bg: 'bg-amber-50/80', barcode: '8901719101105' },
+      { id: 'goodday-10', name: 'Good Day Cashew', pack: '₹10 Pack', category: 'Biscuits', mrp: 10, gst: 5, stock: 38, casesize: 120, shelfDays: 180, cold: false, expiryText: '140d left', urgent: false, bg: 'bg-orange-50/80', barcode: '8901063010101' },
+      { id: 'marie-10', name: 'Britannia Marie Gold', pack: '₹10 Pack', category: 'Biscuits', mrp: 10, gst: 5, stock: 42, casesize: 120, shelfDays: 180, cold: false, expiryText: '155d left', urgent: false, bg: 'bg-rose-50/70', barcode: '8901063010200' },
+      { id: 'amul-milk', name: 'Amul Taaza Milk', pack: '500ml Pouch', category: 'Dairy & Fresh', mrp: 27, gst: 0, stock: 14, casesize: 24, shelfDays: 2, cold: true, expiryText: '18h left', urgent: 'critical', bg: 'bg-sky-50/90', barcode: '8901262010016' },
+      { id: 'amul-dahi', name: 'Amul Masti Dahi', pack: '400g Cup', category: 'Dairy & Fresh', mrp: 35, gst: 0, stock: 12, casesize: 20, shelfDays: 10, cold: true, expiryText: '2d left', urgent: 'warn', bg: 'bg-emerald-50/80', barcode: '8901262010023' },
+      { id: 'amul-paneer', name: 'Amul Fresh Paneer', pack: '200g Pack', category: 'Dairy & Fresh', mrp: 92, gst: 5, stock: 9, casesize: 20, shelfDays: 15, cold: true, expiryText: '5d left', urgent: false, bg: 'bg-amber-50/70', barcode: '8901262010030' },
+      { id: 'lays-20', name: "Lay's Magic Masala", pack: '₹20 Pack', category: 'Snacks', mrp: 20, gst: 5, stock: 32, casesize: 60, shelfDays: 120, cold: false, expiryText: '95d left', urgent: false, bg: 'bg-blue-50/70', barcode: '8901491101201' },
+      { id: 'maggi-14', name: 'Maggi 2-Min Noodles', pack: '₹14 Pack', category: 'Snacks', mrp: 14, gst: 5, stock: 48, casesize: 96, shelfDays: 240, cold: false, expiryText: '210d left', urgent: false, bg: 'bg-yellow-50/80', barcode: '8901058851144' },
+      { id: 'thumsup-40', name: 'Thums Up', pack: '750ml Bottle', category: 'Beverages', mrp: 40, gst: 40, stock: 18, casesize: 24, shelfDays: 180, cold: true, expiryText: '110d left', urgent: false, bg: 'bg-slate-100/90', barcode: '8901764010750' },
+      { id: 'tatasalt-28', name: 'Tata Salt', pack: '1kg Pack', category: 'Staples', mrp: 28, gst: 0, stock: 25, casesize: 25, shelfDays: 365, cold: false, expiryText: '320d left', urgent: false, bg: 'bg-sky-50/60', barcode: '8904043901015' }
+    ];
+
+    const udhaarCustomers = [
+      { id: 'c1', name: 'Sureshbhai Joshi', phone: '9898077777', due: 1200, limit: 5000 },
+      { id: 'c2', name: 'Mohanbhai Patel', phone: '9825011223', due: 850, limit: 4000 },
+      { id: 'c3', name: 'Kiranben Shah', phone: '9909944556', due: 2100, limit: 6000 }
+    ];
+
+    const suppliers = [
+      { id: 's1', name: 'Gujarat Foods Distributors', rating: 4.9, dist: '4.2 km', moq: 24, stock: 480, etaHours: 4, onTime: 98.4, fillRate: 98.6, discount: 0.16 },
+      { id: 's2', name: 'Sabarmati Dairy & Foods', rating: 4.8, dist: '2.8 km', moq: 12, stock: 310, etaHours: 2, onTime: 99.1, fillRate: 97.2, discount: 0.14 },
+      { id: 's3', name: 'Ahmedabad FMCG Hub', rating: 4.7, dist: '7.5 km', moq: 36, stock: 920, etaHours: 8, onTime: 96.5, fillRate: 99.4, discount: 0.175 }
+    ];
+
+    const activePOs = [
+      { id: 'PO-4091', supplier: 'Gujarat Foods Distributors', summary: '30× Oreo ₹10, 24× Amul Milk', total: 822, status: 'Out for Delivery', eta: '28 mins' }
+    ];
+
+    const cart = {}; // { productId: qty }
+
+    // =========================================================================
+    // 3. UTILITIES & TOASTS
+    // =========================================================================
+    function formatINR(num) {
+      return '₹' + Number(num).toLocaleString('en-IN', { minimumFractionDigits: num % 1 === 0 ? 0 : 2, maximumFractionDigits: 2 });
+    }
+
+    function showToast(title, subtitle = '', tone = 'emerald') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        emerald: 'border-emerald-200 bg-white text-slate-900',
+        amber: 'border-amber-200 bg-amber-50 text-amber-950',
+        rose: 'border-rose-200 bg-rose-50 text-rose-950'
+      };
+      const dot = tone === 'emerald' ? 'bg-emerald-500' : tone === 'amber' ? 'bg-amber-500' : 'bg-rose-500';
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto flex items-start gap-3 p-3.5 rounded-2xl border shadow-xl transition-all duration-300 translate-y-2 opacity-0 ${colors[tone]}`;
+      el.innerHTML = `
+        <span class="w-2.5 h-2.5 rounded-full ${dot} mt-1 shrink-0"></span>
+        <div class="text-xs leading-snug">
+          <div class="font-bold">${title}</div>
+          ${subtitle ? `<div class="text-slate-500 mt-0.5">${subtitle}</div>` : ''}
+        </div>
+      `;
+      container.appendChild(el);
+      requestAnimationFrame(() => el.classList.remove('translate-y-2', 'opacity-0'));
+      setTimeout(() => {
+        el.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => el.remove(), 300);
+      }, 3400);
+    }
+
+    // Live IST Clock
+    function updateISTClock() {
+      const now = new Date();
+      const ist = new Intl.DateTimeFormat('en-IN', {
+        timeZone: 'Asia/Kolkata',
+        hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true
+      }).format(now);
+      document.getElementById('ist-clock').textContent = `${ist} IST`;
+    }
+    setInterval(updateISTClock, 1000);
+    updateISTClock();
+
+    // =========================================================================
+    // 4. NAVIGATION, SHOP SWITCHER & WAREHOUSE MODE
+    // =========================================================================
+    function switchTab(tab) {
+      activeTab = tab;
+      ['dashboard', 'pos', 'inventory', 'suppliers'].forEach(t => {
+        document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
+      });
+      // Desktop nav styles
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const isActive = btn.dataset.tab === tab;
+        btn.className = `nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all ${
+          isActive
+            ? 'bg-emerald-50 text-emerald-800 border border-emerald-200/80 shadow-xs'
+            : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900 border border-transparent'
+        }`;
+      });
+      // Mobile nav styles
+      document.querySelectorAll('.mob-nav-btn').forEach(btn => {
+        const isActive = btn.dataset.tab === tab;
+        btn.className = `mob-nav-btn flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[11px] font-bold ${
+          isActive ? 'text-emerald-700 bg-emerald-50' : 'text-slate-500'
+        }`;
+      });
+      if (tab === 'pos') renderPOS();
+      if (tab === 'inventory') renderInventory();
+      if (tab === 'suppliers') renderSuppliers();
+      if (tab === 'dashboard') renderDashboard();
+    }
+
+    document.querySelectorAll('[data-tab]').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    // Shop switcher dropdown
+    const switcherBtn = document.getElementById('shop-switcher-btn');
+    const switcherMenu = document.getElementById('shop-switcher-menu');
+    switcherBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      switcherMenu.classList.toggle('hidden');
+    });
+    document.addEventListener('click', () => switcherMenu.classList.add('hidden'));
+
+    function switchShop(shopKey) {
+      activeShop = SHOPS[shopKey];
+      document.getElementById('active-shop-name').textContent = activeShop.name;
+      document.getElementById('active-shop-meta').textContent = activeShop.shortMeta;
+      document.getElementById('check-kirana').classList.toggle('hidden', shopKey !== 'kirana');
+      document.getElementById('check-supermart').classList.toggle('hidden', shopKey !== 'supermart');
+      switcherMenu.classList.add('hidden');
+      renderPOSCart();
+      showToast(`Switched to ${activeShop.name}`, activeShop.taxMode === 'REGULAR_GST' ? 'POS now prints GST Tax Invoices (CGST/SGST)' : 'POS now prints Unregistered Cash Memos');
+    }
+
+    // Warehouse Mode Toggle
+    document.getElementById('warehouse-mode-toggle').addEventListener('change', (e) => {
+      const panel = document.getElementById('warehouse-capacity-panel');
+      panel.classList.toggle('hidden', !e.target.checked);
+      showToast(
+        e.target.checked ? 'Warehouse Mode Enabled' : 'Standard Kirana Mode Active',
+        e.target.checked ? 'Ambient rack & godown capacity bars are now visible.' : 'Ambient shelf bars hidden for fast counter flow.'
+      );
+    });
+
+    // =========================================================================
+    // 5. DASHBOARD RENDERING (REVENUE CURVE + FEFO + AUTO-ORDER)
+    // =========================================================================
+    function renderRevenueChart() {
+      const data = salesStats.hourly;
+      const maxVal = Math.max(...data.map(d => d.val)) * 1.15;
+      const w = 580, h = 135, padX = 10, padY = 16;
+      const step = w / (data.length - 1);
+
+      const pts = data.map((d, i) => ({
+        x: padX + i * step,
+        y: padY + (h - (d.val / maxVal) * h),
+        ...d
+      }));
+
+      // Smooth cubic bezier path
+      let lineD = `M ${pts[0].x} ${pts[0].y}`;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const curr = pts[i], next = pts[i + 1];
+        const cx = (curr.x + next.x) / 2;
+        lineD += ` C ${cx} ${curr.y}, ${cx} ${next.y}, ${next.x} ${next.y}`;
+      }
+      const areaD = `${lineD} L ${pts[pts.length - 1].x} 155 L ${pts[0].x} 155 Z`;
+
+      document.getElementById('rev-line-path').setAttribute('d', lineD);
+      document.getElementById('rev-area-path').setAttribute('d', areaD);
+
+      const ptsGroup = document.getElementById('rev-points');
+      ptsGroup.innerHTML = pts.map((p, idx) => `
+        <g class="cursor-pointer group" onmouseenter="showRevTooltip(${idx}, ${p.x}, ${p.y})" onmouseleave="hideRevTooltip()">
+          <circle cx="${p.x}" cy="${p.y}" r="12" fill="transparent" />
+          <circle cx="${p.x}" cy="${p.y}" r="4.5" fill="#FFFFFF" stroke="${idx === pts.length - 1 ? '#F59E0B' : '#059669'}" stroke-width="2.5" />
+          <text x="${p.x}" y="170" text-anchor="middle" font-size="10" font-weight="600" fill="#64748B" font-family="Inter,sans-serif">${p.label}</text>
+        </g>
+      `).join('');
+    }
+
+    function showRevTooltip(idx, x, y) {
+      const item = salesStats.hourly[idx];
+      const tip = document.getElementById('rev-tooltip');
+      tip.textContent = `${item.label} • ${formatINR(item.val)}`;
+      tip.style.left = `${(x / 600) * 100}%`;
+      tip.style.top = `${(y / 175) * 100 - 4}%`;
+      tip.classList.remove('hidden');
+    }
+    function hideRevTooltip() {
+      document.getElementById('rev-tooltip').classList.add('hidden');
+    }
+
+    function renderDashboard() {
+      document.getElementById('dash-total-sales').textContent = formatINR(salesStats.total);
+      document.getElementById('dash-cash').textContent = formatINR(salesStats.cash);
+      document.getElementById('dash-upi').textContent = formatINR(salesStats.upi);
+      document.getElementById('dash-udhaar').textContent = formatINR(salesStats.udhaar);
+      renderRevenueChart();
+
+      // Render Urgent FEFO Queue
+      const urgentItems = products.filter(p => p.urgent);
+      document.getElementById('dash-fefo-list').innerHTML = urgentItems.map(p => `
+        <div class="flex items-center justify-between gap-3 p-2.5 rounded-2xl border ${p.urgent === 'critical' ? 'bg-rose-50/70 border-rose-200/80' : 'bg-amber-50/70 border-amber-200/80'}">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-11 h-11 rounded-xl bg-white p-1 border border-slate-200/70 shrink-0">${getProductSVG(p.id)}</div>
+            <div class="min-w-0">
+              <div class="font-bold text-xs text-slate-900 truncate">${p.name} <span class="text-slate-500 font-medium">${p.pack}</span></div>
+              <div class="text-[11px] font-bold ${p.urgent === 'critical' ? 'text-rose-600' : 'text-amber-700'} tabular">
+                ${p.expiryText} • ${p.stock} left
+              </div>
+            </div>
+          </div>
+          <button onclick="quickAddFromFEFO('${p.id}')" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-emerald-600 hover:text-white text-emerald-700 border border-emerald-200 text-[11px] font-bold shadow-xs transition-all shrink-0">
+            + POS
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function quickAddFromFEFO(productId) {
+      addToCart(productId);
+      switchTab('pos');
+    }
+
+    function approveAutoOrder() {
+      const btn = document.getElementById('approve-auto-order-btn');
+      btn.textContent = '✓ Dispatched to Gujarat Foods';
+      btn.disabled = true;
+      btn.className = 'mt-3 w-full py-2.5 px-3 rounded-xl bg-emerald-400 text-emerald-950 font-display font-extrabold text-xs transition-all';
+      activePOs.unshift({
+        id: 'PO-' + Math.floor(4100 + Math.random() * 800),
+        supplier: 'Gujarat Foods Distributors',
+        summary: '30× Oreo ₹10, 48× Amul Milk (Auto-ML)',
+        total: 1344,
+        status: 'Accepted • Packing',
+        eta: '3 hrs'
+      });
+      showToast('Auto-Order Approved & Synced!', 'Sent live to Gujarat Foods Distributors (₹1,344 total).');
+    }
+
+    function sendUdhaarRemind(name, amount) {
+      showToast(`WhatsApp Reminder Sent`, `Payment link for ${formatINR(amount)} queued for ${name}.`);
+    }
+
+    // =========================================================================
+    // 6. FAST POS COUNTER (DYNAMIC STOREFRONT + CART + RECEIPT)
+    // =========================================================================
+    const categories = [
+      { id: 'All', label: 'All Items', icon: '✦' },
+      { id: 'Biscuits', label: 'Biscuits', icon: '🍪' },
+      { id: 'Dairy & Fresh', label: 'Dairy & Fresh', icon: '🥛' },
+      { id: 'Snacks', label: 'Snacks', icon: '🥨' },
+      { id: 'Beverages', label: 'Beverages', icon: '🥤' },
+      { id: 'Staples', label: 'Staples', icon: '🧂' }
+    ];
+
+    function renderPOS() {
+      // Category Pills
+      document.getElementById('pos-category-pills').innerHTML = categories.map(c => `
+        <button onclick="setPosCategory('${c.id}')" class="px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap border transition-all flex items-center gap-1.5 ${
+          posCategory === c.id
+            ? 'bg-emerald-700 text-white border-emerald-700 shadow-sm'
+            : 'bg-white text-slate-600 border-slate-200 hover:border-emerald-300'
+        }">
+          <span>${c.icon}</span><span>${c.label}</span>
+        </button>
+      `).join('');
+
+      const q = (document.getElementById('pos-search').value || '').trim().toLowerCase();
+      const filtered = products.filter(p => {
+        const matchCat = posCategory === 'All' || p.category === posCategory;
+        const matchQ = !q || p.name.toLowerCase().includes(q) || p.pack.toLowerCase().includes(q) || p.barcode.includes(q);
+        return matchCat && matchQ;
+      });
+
+      document.getElementById('pos-product-grid').innerHTML = filtered.map(p => {
+        const inCart = cart[p.id] || 0;
+        return `
+          <div onclick="addToCart('${p.id}')" class="product-card cursor-pointer glass-card rounded-2xl p-3 flex flex-col justify-between relative ${
+            inCart > 0 ? 'ring-2 ring-emerald-500 border-emerald-400' : 'hover:border-emerald-300'
+          }">
+            ${inCart > 0 ? `<span class="absolute top-2.5 right-2.5 z-10 px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[11px] font-extrabold shadow-sm tabular">×${inCart}</span>` : ''}
+            ${p.cold ? `<span class="absolute top-2.5 left-2.5 z-10 w-6 h-6 rounded-full bg-sky-100 text-sky-700 flex items-center justify-center text-xs font-bold" title="Cold Chain">❄</span>` : ''}
+
+            <!-- Studio Pedestal with Custom SVG Icon -->
+            <div class="w-full h-24 rounded-xl ${p.bg} flex items-center justify-center p-2 mb-2.5">
+              <div class="w-20 h-20">${getProductSVG(p.id)}</div>
+            </div>
+
+            <div>
+              <div class="font-display font-bold text-xs sm:text-[13px] text-slate-900 leading-tight line-clamp-1">${p.name}</div>
+              <div class="text-[11px] font-medium text-slate-500 mt-0.5">${p.pack}</div>
+              <div class="mt-2 flex items-center justify-between">
+                <span class="font-display font-extrabold text-sm text-emerald-700 tabular">${formatINR(p.mrp)}</span>
+                <span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold tabular ${
+                  p.stock <= 12 ? 'bg-rose-50 text-rose-600' : 'bg-slate-100 text-slate-600'
+                }">${p.stock} left</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      renderPOSCart();
+    }
+
+    function setPosCategory(cat) {
+      posCategory = cat;
+      renderPOS();
+    }
+
+    document.getElementById('pos-search').addEventListener('input', renderPOS);
+    document.getElementById('pos-search').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        const q = e.target.value.trim().toLowerCase();
+        const match = products.find(p => p.barcode === q || p.name.toLowerCase().includes(q));
+        if (match) {
+          addToCart(match.id);
+          e.target.value = '';
+          renderPOS();
+        }
+      }
+    });
+
+    function addToCart(productId) {
+      const p = products.find(x => x.id === productId);
+      if (!p) return;
+      const current = cart[productId] || 0;
+      if (current >= p.stock) {
+        showToast('Stock limit reached', `Only ${p.stock} units of ${p.name} available.`, 'amber');
+        return;
+      }
+      cart[productId] = current + 1;
+      updateSidebarCartBadge();
+      if (activeTab === 'pos') renderPOS();
+    }
+
+    function updateCartQty(productId, delta) {
+      const next = (cart[productId] || 0) + delta;
+      if (next <= 0) delete cart[productId];
+      else {
+        const p = products.find(x => x.id === productId);
+        if (next > p.stock) return;
+        cart[productId] = next;
+      }
+      updateSidebarCartBadge();
+      renderPOS();
+    }
+
+    function clearCart() {
+      Object.keys(cart).forEach(k => delete cart[k]);
+      cashTender = 0;
+      updateSidebarCartBadge();
+      renderPOS();
+    }
+
+    function updateSidebarCartBadge() {
+      const count = Object.values(cart).reduce((a, b) => a + b, 0);
+      const badge = document.getElementById('sidebar-cart-badge');
+      badge.textContent = count;
+      badge.classList.toggle('hidden', count === 0);
+    }
+
+    function getCartTotals() {
+      let grand = 0, taxable = 0, gstTotal = 0;
+      const items = Object.entries(cart).map(([id, qty]) => {
+        const p = products.find(x => x.id === id);
+        const lineTotal = p.mrp * qty;
+        grand += lineTotal;
+        if (activeShop.taxMode === 'REGULAR_GST' && p.gst > 0) {
+          const base = lineTotal / (1 + p.gst / 100);
+          taxable += base;
+          gstTotal += (lineTotal - base);
+        } else {
+          taxable += lineTotal;
+        }
+        return { ...p, qty, lineTotal };
+      });
+      return { items, grand, taxable, gstTotal };
+    }
+
+    function renderPOSCart() {
+      const { items, grand, taxable, gstTotal } = getCartTotals();
+      const modeBadge = document.getElementById('pos-invoice-mode-badge');
+      modeBadge.textContent = activeShop.taxMode === 'REGULAR_GST'
+        ? `GST TAX INVOICE • ${activeShop.gstin}`
+        : 'CASH MEMO • Zero GST Lines (<₹40L)';
+      modeBadge.className = `text-[11px] font-bold ${activeShop.taxMode === 'REGULAR_GST' ? 'text-sky-700' : 'text-amber-700'}`;
+
+      const listEl = document.getElementById('pos-cart-items');
+      if (items.length === 0) {
+        listEl.innerHTML = `
+          <div class="py-8 text-center text-xs text-slate-400">
+            <div class="text-2xl mb-1">🛒</div>
+            Tap any product card on the left to start billing
+          </div>`;
+      } else {
+        listEl.innerHTML = items.map(item => `
+          <div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-slate-50 border border-slate-200/70">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-9 h-9 rounded-lg bg-white p-0.5 border border-slate-200 shrink-0">${getProductSVG(item.id)}</div>
+              <div class="min-w-0">
+                <div class="text-xs font-bold text-slate-900 truncate">${item.name}</div>
+                <div class="text-[11px] text-slate-500 tabular">${formatINR(item.mrp)} × ${item.qty} = <span class="font-bold text-slate-800">${formatINR(item.lineTotal)}</span></div>
+              </div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button onclick="updateCartQty('${item.id}', -1)" class="w-6 h-6 rounded-lg bg-white border border-slate-200 font-bold text-slate-600 hover:bg-rose-50 hover:text-rose-600">−</button>
+              <span class="w-5 text-center text-xs font-bold tabular">${item.qty}</span>
+              <button onclick="updateCartQty('${item.id}', 1)" class="w-6 h-6 rounded-lg bg-white border border-slate-200 font-bold text-slate-600 hover:bg-emerald-50 hover:text-emerald-700">+</button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      // Payment mode buttons
+      document.querySelectorAll('.pay-mode-btn').forEach(btn => {
+        const active = btn.dataset.mode === paymentMode;
+        btn.className = `pay-mode-btn py-1.5 rounded-lg text-[11px] font-bold border transition-all ${
+          active ? 'bg-emerald-700 text-white border-emerald-700' : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300'
+        }`;
+      });
+
+      // Dynamic Payment Extra Panel
+      const extraEl = document.getElementById('payment-extra-panel');
+      if (paymentMode === 'CASH') {
+        const change = cashTender > grand ? cashTender - grand : 0;
+        extraEl.innerHTML = `
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
+            <div class="flex items-center justify-between text-[11px] font-semibold text-slate-500">
+              <span>Quick Cash Tender</span>
+              ${cashTender > 0 ? `<span class="text-emerald-700 font-bold tabular">Change: ${formatINR(change)}</span>` : ''}
+            </div>
+            <div class="grid grid-cols-4 gap-1.5">
+              ${[50, 100, 200, 500].map(v => `
+                <button onclick="setCashTender(${v})" class="py-1 rounded-lg text-xs font-bold border tabular ${cashTender === v ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-200 hover:border-slate-400'}">₹${v}</button>
+              `).join('')}
+            </div>
+          </div>`;
+      } else if (paymentMode === 'UPI') {
+        extraEl.innerHTML = `
+          <div class="p-3 rounded-xl bg-sky-50/70 border border-sky-200/80 flex items-center gap-3">
+            <svg class="w-14 h-14 bg-white p-1.5 rounded-lg border border-sky-200 shrink-0" viewBox="0 0 36 36">
+              <rect x="2" y="2" width="10" height="10" fill="#0F172A"/><rect x="4" y="4" width="6" height="6" fill="#FFF"/><rect x="6" y="6" width="2" height="2" fill="#0F172A"/>
+              <rect x="24" y="2" width="10" height="10" fill="#0F172A"/><rect x="26" y="4" width="6" height="6" fill="#FFF"/><rect x="28" y="6" width="2" height="2" fill="#0F172A"/>
+              <rect x="2" y="24" width="10" height="10" fill="#0F172A"/><rect x="4" y="26" width="6" height="6" fill="#FFF"/><rect x="6" y="28" width="2" height="2" fill="#0F172A"/>
+              <rect x="15" y="15" width="6" height="6" fill="#059669"/><rect x="24" y="16" width="4" height="4" fill="#0F172A"/><rect x="16" y="25" width="5" height="5" fill="#0F172A"/><rect x="26" y="26" width="6" height="6" fill="#0F172A"/>
+            </svg>
+            <div class="text-xs">
+              <div class="font-bold text-slate-900">Scan Store UPI QR</div>
+              <div class="text-[11px] text-slate-500">kiranaerp@okhdfcbank</div>
+              <div class="text-[11px] font-bold text-emerald-700 mt-0.5 tabular">Amount: ${formatINR(grand)}</div>
+            </div>
+          </div>`;
+      } else if (paymentMode === 'UDHAAR') {
+        const cust = udhaarCustomers.find(c => c.id === selectedUdhaarCustomerId) || udhaarCustomers[0];
+        extraEl.innerHTML = `
+          <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200/80 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold text-amber-900">Select Udhaar Account</span>
+              <button onclick="toggleNewCustomerForm()" class="text-[11px] font-bold text-emerald-700 hover:underline">+ New Customer</button>
+            </div>
+            <select onchange="selectedUdhaarCustomerId=this.value; renderPOSCart();" class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-amber-200 text-xs font-bold text-slate-800 outline-none">
+              ${udhaarCustomers.map(c => `<option value="${c.id}" ${c.id === cust.id ? 'selected' : ''}>${c.name} (${c.phone})</option>`).join('')}
+            </select>
+            <div class="flex justify-between text-[11px] font-semibold tabular">
+              <span class="text-rose-600">Current Due: ${formatINR(cust.due)}</span>
+              <span class="text-slate-600">Limit: ${formatINR(cust.limit)}</span>
+            </div>
+            <div id="inline-new-customer" class="hidden pt-2 border-t border-amber-200/80 space-y-1.5">
+              <input id="new-cust-name" type="text" placeholder="Customer Name" class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs" />
+              <div class="flex gap-1.5">
+                <input id="new-cust-phone" type="text" placeholder="10-digit mobile" class="flex-1 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs" />
+                <button onclick="saveInlineCustomer()" class="px-3 py-1.5 rounded-lg bg-emerald-700 text-white text-xs font-bold">Add</button>
+              </div>
+            </div>
+          </div>`;
+      } else {
+        extraEl.innerHTML = `<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-600 font-medium">${paymentMode === 'SPLIT' ? 'Split payment across Cash + UPI at counter.' : 'Swipe or tap card on EDC terminal.'}</div>`;
+      }
+
+      // Tax Breakdown
+      const taxEl = document.getElementById('pos-tax-breakdown');
+      if (activeShop.taxMode === 'REGULAR_GST') {
+        taxEl.innerHTML = `
+          <div class="flex justify-between"><span>Taxable Value</span><span>${formatINR(taxable)}</span></div>
+          <div class="flex justify-between"><span>CGST + SGST</span><span>${formatINR(gstTotal)}</span></div>
+        `;
+      } else {
+        taxEl.innerHTML = `<div class="flex justify-between"><span>GST Lines</span><span>₹0.00 (Unregistered)</span></div>`;
+      }
+
+      document.getElementById('pos-grand-total').textContent = formatINR(grand);
+      document.getElementById('complete-sale-btn').disabled = items.length === 0;
+    }
+
+    document.querySelectorAll('.pay-mode-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        paymentMode = btn.dataset.mode;
+        renderPOSCart();
+      });
+    });
+
+    function setCashTender(val) {
+      cashTender = val;
+      renderPOSCart();
+    }
+
+    function toggleNewCustomerForm() {
+      document.getElementById('inline-new-customer').classList.toggle('hidden');
+    }
+
+    function saveInlineCustomer() {
+      const name = document.getElementById('new-cust-name').value.trim();
+      const phone = document.getElementById('new-cust-phone').value.trim();
+      if (!name || !phone) return;
+      const newC = { id: 'c' + Date.now(), name, phone, due: 0, limit: 5000 };
+      udhaarCustomers.unshift(newC);
+      selectedUdhaarCustomerId = newC.id;
+      renderPOSCart();
+      showToast('Udhaar Account Created', `${name} added with ₹5,000 credit limit.`);
+    }
+
+    function completeSale() {
+      const { items, grand, taxable, gstTotal } = getCartTotals();
+      if (items.length === 0) return;
+
+      // Deduct stock live
+      items.forEach(item => {
+        const p = products.find(x => x.id === item.id);
+        if (p) p.stock = Math.max(0, p.stock - item.qty);
+      });
+
+      // Update live Dashboard stats
+      salesStats.total += grand;
+      salesStats.hourly[salesStats.hourly.length - 1].val += grand;
+      if (paymentMode === 'CASH') salesStats.cash += grand;
+      else if (paymentMode === 'UPI') salesStats.upi += grand;
+      else if (paymentMode === 'UDHAAR') {
+        salesStats.udhaar += grand;
+        const c = udhaarCustomers.find(x => x.id === selectedUdhaarCustomerId);
+        if (c) c.due += grand;
+      } else {
+        salesStats.cash += grand;
+      }
+
+      const invNo = (activeShop.taxMode === 'REGULAR_GST' ? 'GST-' : 'CM-') + Math.floor(10000 + Math.random() * 89999);
+      lastReceiptData = { invNo, items, grand, taxable, gstTotal, paymentMode, shop: activeShop };
+      openReceiptModal(lastReceiptData);
+      clearCart();
+      showToast('Sale Completed & Stock Updated', `${invNo} • ${formatINR(grand)} synced to Store Pulse.`);
+    }
+
+    function openReceiptModal(data) {
+      const isGST = data.shop.taxMode === 'REGULAR_GST';
+      document.getElementById('receipt-modal-title').textContent = isGST ? 'GST Tax Invoice Generated' : 'Cash Memo Generated';
+      document.getElementById('receipt-printable').innerHTML = `
+        <div class="text-center border-b border-dashed border-slate-300 pb-3">
+          <div class="font-bold text-sm text-slate-900">${isGST ? 'GST TAX INVOICE' : 'CASH MEMO'}</div>
+          <div class="font-bold text-xs mt-1">${data.shop.name}</div>
+          <div class="text-[11px] text-slate-500">${data.shop.address}</div>
+          ${isGST ? `<div class="text-[11px] font-bold text-slate-700 mt-0.5">GSTIN: ${data.shop.gstin}</div>` : ''}
+        </div>
+        <div class="flex justify-between text-[11px] text-slate-600">
+          <span>Bill: ${data.invNo}</span>
+          <span>Mode: ${data.paymentMode}</span>
+        </div>
+        <div class="border-y border-dashed border-slate-300 py-2.5 space-y-1.5">
+          ${data.items.map(i => `
+            <div class="flex justify-between">
+              <span>${i.qty}× ${i.name} (${i.pack})</span>
+              <span class="font-bold tabular">${formatINR(i.lineTotal)}</span>
+            </div>
+          `).join('')}
+        </div>
+        <div class="space-y-1 text-[11px]">
+          ${isGST ? `
+            <div class="flex justify-between"><span>Taxable Value:</span><span>${formatINR(data.taxable)}</span></div>
+            <div class="flex justify-between"><span>CGST: ${formatINR(data.gstTotal / 2)} | SGST: ${formatINR(data.gstTotal / 2)}</span><span>${formatINR(data.gstTotal)}</span></div>
+          ` : `<div class="text-center text-[10px] text-slate-500">MRP Inclusive • No GST Charged (Unregistered Retailer)</div>`}
+          <div class="flex justify-between text-sm font-extrabold text-slate-900 pt-1.5 border-t border-slate-200 tabular">
+            <span>GRAND TOTAL</span>
+            <span>${formatINR(data.grand)}</span>
+          </div>
+        </div>
+      `;
+      document.getElementById('receipt-modal').classList.remove('hidden');
+    }
+
+    function closeReceiptModal() {
+      document.getElementById('receipt-modal').classList.add('hidden');
+    }
+
+    function shareReceiptWhatsApp() {
+      if (!lastReceiptData) return;
+      const lines = lastReceiptData.items.map(i => `• ${i.qty}x ${i.name} - ${formatINR(i.lineTotal)}`).join('%0A');
+      const text = `*${lastReceiptData.shop.name}* (${lastReceiptData.invNo})%0A${lines}%0A*Total: ${formatINR(lastReceiptData.grand)}*`;
+      window.open(`https://wa.me/?text=${text}`, '_blank');
+    }
+
+    // =========================================================================
+    // 7. STOCK & EXPIRY + ADD STOCK DRAWER
+    // =========================================================================
+    function renderInventory() {
+      document.getElementById('inv-category-pills').innerHTML = categories.map(c => `
+        <button onclick="invCategory='${c.id}'; renderInventory();" class="px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap border transition-all flex items-center gap-1.5 ${
+          invCategory === c.id ? 'bg-emerald-700 text-white border-emerald-700' : 'bg-white text-slate-600 border-slate-200 hover:border-emerald-300'
+        }">
+          <span>${c.icon}</span><span>${c.label}</span>
+        </button>
+      `).join('');
+
+      const list = products.filter(p => invCategory === 'All' || p.category === invCategory);
+      document.getElementById('inv-grid').innerHTML = list.map(p => `
+        <div class="glass-card rounded-2xl p-4 flex flex-col justify-between gap-3">
+          <div class="flex items-start gap-3">
+            <div class="w-16 h-16 rounded-xl ${p.bg} p-1.5 shrink-0">${getProductSVG(p.id)}</div>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">${p.category}</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                  p.urgent === 'critical' ? 'bg-rose-100 text-rose-700' : p.urgent === 'warn' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-50 text-emerald-700'
+                }">${p.expiryText}</span>
+              </div>
+              <div class="font-display font-bold text-sm text-slate-900 mt-0.5 truncate">${p.name}</div>
+              <div class="text-xs text-slate-500">${p.pack} • MRP ${formatINR(p.mrp)}</div>
+            </div>
+          </div>
+          <div class="pt-3 border-t border-slate-100 flex items-center justify-between">
+            <div class="text-xs tabular">
+              <span class="text-slate-400 font-medium">In Stock:</span>
+              <span class="font-extrabold text-slate-900 ml-1">${p.stock} units</span>
+            </div>
+            <button onclick="openAddStockDrawer('${p.id}')" class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-600 hover:text-white text-emerald-700 border border-emerald-200 text-xs font-bold transition-colors">
+              + Add Stock
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function openAddStockDrawer(preselectId = 'oreo-10') {
+      const sel = document.getElementById('drawer-sku-select');
+      sel.innerHTML = products.map(p => `<option value="${p.id}" ${p.id === preselectId ? 'selected' : ''}>${p.name} — ${p.pack}</option>`).join('');
+      drawerUnitMode = 'units';
+      setDrawerUnitMode('units');
+      updateDrawerMeta();
+      document.getElementById('add-stock-drawer').classList.remove('hidden');
+    }
+
+    function closeAddStockDrawer() {
+      document.getElementById('add-stock-drawer').classList.add('hidden');
+    }
+
+    function setDrawerUnitMode(mode) {
+      drawerUnitMode = mode;
+      document.getElementById('unit-mode-units').className = `px-2.5 py-1 rounded-md ${mode === 'units' ? 'bg-white text-emerald-700 shadow-xs' : 'text-slate-500'}`;
+      document.getElementById('unit-mode-cases').className = `px-2.5 py-1 rounded-md ${mode === 'cases' ? 'bg-white text-emerald-700 shadow-xs' : 'text-slate-500'}`;
+      document.getElementById('drawer-qty-input').value = mode === 'cases' ? 1 : 20;
+      updateDrawerMeta();
+    }
+
+    function updateDrawerMeta() {
+      const p = products.find(x => x.id === document.getElementById('drawer-sku-select').value);
+      if (!p) return;
+      const qty = Math.max(1, parseInt(document.getElementById('drawer-qty-input').value || '1', 10));
+      const totalUnits = drawerUnitMode === 'cases' ? qty * p.casesize : qty;
+      document.getElementById('drawer-qty-hint').textContent = drawerUnitMode === 'cases'
+        ? `${qty} Crate/Carton = ${totalUnits} selling units (${p.casesize}/case)`
+        : `Adding ${totalUnits} selling units directly to stock`;
+
+      document.getElementById('drawer-zone-badge').innerHTML = p.cold
+        ? `<span class="text-sky-700">❄ Auto-routed to Amul Visi-Cooler 1 (Cold Chain)</span><span class="px-2 py-0.5 rounded bg-sky-100 text-sky-800 text-[10px]">4.2°C</span>`
+        : `<span class="text-emerald-700">🏪 Main Shop Ambient Stock</span><span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px]">No Hard Block</span>`;
+
+      const exp = new Date();
+      exp.setDate(exp.getDate() + p.shelfDays);
+      document.getElementById('drawer-expiry-input').value = exp.toISOString().split('T')[0];
+    }
+
+    document.getElementById('drawer-sku-select').addEventListener('change', updateDrawerMeta);
+    document.getElementById('drawer-qty-input').addEventListener('input', updateDrawerMeta);
+
+    function submitAddStock() {
+      const p = products.find(x => x.id === document.getElementById('drawer-sku-select').value);
+      const qty = Math.max(1, parseInt(document.getElementById('drawer-qty-input').value || '1', 10));
+      const totalUnits = drawerUnitMode === 'cases' ? qty * p.casesize : qty;
+      p.stock += totalUnits;
+      closeAddStockDrawer();
+      renderInventory();
+      showToast('Stock Added Successfully', `+${totalUnits} units of ${p.name} (${p.pack}) recorded.`);
+    }
+
+    // =========================================================================
+    // 8. REFILL & VERIFIED SUPPLIERS
+    // =========================================================================
+    function renderSuppliers() {
+      const sel = document.getElementById('refill-sku-select');
+      if (!sel.options.length) {
+        sel.innerHTML = products.map(p => `<option value="${p.id}">${p.name} — ${p.pack} (MRP ${formatINR(p.mrp)})</option>`).join('');
+      }
+      const p = products.find(x => x.id === sel.value) || products[0];
+      const qty = Math.max(1, parseInt(document.getElementById('refill-qty-input').value || '30', 10));
+      const sortBy = document.getElementById('refill-sort-select').value;
+
+      document.getElementById('refill-selected-icon').innerHTML = `<div class="w-10 h-10">${getProductSVG(p.id)}</div>`;
+
+      const ranked = suppliers.map(s => {
+        const unitPrice = +(p.mrp * (1 - s.discount)).toFixed(2);
+        return { ...s, unitPrice, total: +(unitPrice * qty).toFixed(2) };
+      }).sort((a, b) => {
+        if (sortBy === 'eta') return a.etaHours - b.etaHours;
+        if (sortBy === 'fill') return b.fillRate - a.fillRate;
+        return a.unitPrice - b.unitPrice;
+      });
+
+      document.getElementById('supplier-list').innerHTML = ranked.map((s, idx) => `
+        <div class="glass-card rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4 ${idx === 0 ? 'ring-1 ring-emerald-400/80' : ''}">
+          <div class="space-y-1.5">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-display font-bold text-base text-slate-900">${s.name}</span>
+              <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">✓ VERIFIED</span>
+              ${idx === 0 ? `<span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-bold">★ Best Match</span>` : ''}
+            </div>
+            <div class="flex flex-wrap items-center gap-3 text-xs text-slate-500 font-medium tabular">
+              <span>★ ${s.rating}</span>
+              <span>• ${s.dist}</span>
+              <span>• ETA ${s.etaHours} hrs</span>
+              <span>• On-Time ${s.onTime}%</span>
+              <span>• Fill Rate ${s.fillRate}%</span>
+            </div>
+            <div class="text-[11px] text-slate-500 tabular">MOQ: ${s.moq} units • Live Godown Stock: <span class="font-bold text-slate-800">${s.stock} units</span></div>
+          </div>
+          <div class="flex items-center gap-4">
+            <div class="text-right tabular">
+              <div class="font-display font-extrabold text-lg text-emerald-700">${formatINR(s.unitPrice)}<span class="text-xs font-medium text-slate-400">/unit</span></div>
+              <div class="text-xs font-bold text-slate-600">Total: ${formatINR(s.total)}</div>
+            </div>
+            <button onclick="sendLivePO('${s.name}', '${p.name} ${p.pack}', ${qty}, ${s.total}, '${s.etaHours} hrs')" class="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow-md shadow-emerald-700/15 transition-all active:scale-95">
+              Send Live Order
+            </button>
+          </div>
+        </div>
+      `).join('');
+
+      // Active POs list
+      document.getElementById('active-po-list').innerHTML = activePOs.map(po => `
+        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-xs font-bold text-slate-900">${po.id}</span>
+            <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">${po.status}</span>
+          </div>
+          <div class="text-xs font-bold text-slate-800">${po.supplier}</div>
+          <div class="text-[11px] text-slate-500">${po.summary}</div>
+          <div class="pt-1.5 border-t border-slate-200/70 flex justify-between text-xs font-bold tabular">
+            <span class="text-slate-500">ETA: ${po.eta}</span>
+            <span class="text-emerald-700">${formatINR(po.total)}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    document.getElementById('refill-sku-select').addEventListener('change', renderSuppliers);
+    document.getElementById('refill-qty-input').addEventListener('input', renderSuppliers);
+    document.getElementById('refill-sort-select').addEventListener('change', renderSuppliers);
+
+    function sendLivePO(supplierName, itemLabel, qty, total, eta) {
+      const id = 'PO-' + Math.floor(4100 + Math.random() * 899);
+      activePOs.unshift({ id, supplier: supplierName, summary: `${qty}× ${itemLabel}`, total, status: 'Sent Live • Awaiting Accept', eta });
+      renderSuppliers();
+      showToast(`Live Order ${id} Sent!`, `${qty}× ${itemLabel} dispatched to ${supplierName}.`);
+    }
+
+    // =========================================================================
+    // 9. INITIAL BOOT
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      switchTab('dashboard');
+    });
+  </script>
+</body>
+</html>
